@@ -58,6 +58,10 @@ async function score({ id, title, revision, mode, documents, expected }) {
     { title, revision, mode, documents },
     { embed, model: MODEL },
   )
+  return scoreAnalysis({ id, expected, documents }, { observations, metrics })
+}
+
+export function scoreAnalysis({ id, expected, documents }, { observations, metrics }) {
   if (observations.length !== expected.length) throw Error(`Unexpected topic count for ${id}`)
   let predicted = ''
   let citations = 0
