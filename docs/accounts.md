@@ -33,9 +33,13 @@ The server stores a single PKCE verifier in encrypted storage, bound to the init
 
 To verify the integration use an authorized test identity, an independent browser profile and a public release document. Verify the callback host, cross-device history, session-local sign-out, expired links, and that the other apps' sign-ins still work. Never use a real client or issue an approval in the customer's name for testing.
 
+Before removing a test identity, clear its drafts, delete its test reviews, and sign out every test browser profile. SealByte sessions are independent of Supabase sessions; deleting the provider identity or disabling a provider does not revoke an existing SealByte login. Verify cleanup of any rows created by the shared signup trigger. Preserve identities that existed before the test.
+
 ## Operator preflight for the shared project
 
 The [configuration helper](../scripts/auth-config.js) uses the [Supabase management API](https://supabase.com/docs/reference/api/v1-update-auth-service-config). Run it locally with the production `SEALBYTE_AUTH_URL`, the exact existing `SHARED_AUTH_SITE_URL` and a short-lived management token supplied through `SUPABASE_TOKEN_FILE` or `SUPABASE_ACCESS_TOKEN`. Keep the token outside application configuration and version control. A database password and a project secret key do not grant management API permissions.
+
+The helper targets `https://sealbyte-app.vercel.app`. For a custom `APP_ORIGIN`, update the helper's origin before running it so its callback URLs and email-template condition match the deployment.
 
 1. Run `node scripts/auth-config.js` for a read-only comparison. Confirm that the other owners expect the current site URL and that Google, email and confirmation are already enabled.
 2. With authorization, run `node scripts/auth-config.js --apply`. The helper adds only missing exact return URLs. For a legacy template that sends a token hash to the shared Site URL, it wraps the previous content in the fallback branch. Only an exact match for SealByte's email return address uses the new confirmation link. Standard templates stay in place. The helper saves the prior changed fields privately under the operator's home directory and checks for concurrent changes before updating.
