@@ -7,6 +7,30 @@ import { embed, MODEL } from '../lib/model.js'
 // selected topic. The source URL and review title are not evidence.
 const cases = [
   {
+    title: 'Ruby 3.3.0 Released | Ruby',
+    url: 'https://www.ruby-lang.org/en/news/2023/12/25/ruby-3-3-0-released/',
+    revision: '3.3.0',
+    quote: 'Introduced the Prism parser as a default gem',
+    topic: 'changes',
+    expected: 'supported',
+  },
+  {
+    title: 'PostgreSQL 16.2',
+    url: 'https://www.postgresql.org/docs/release/16.2/',
+    revision: '16.2',
+    quote: 'This release contains a variety of fixes from 16.1.',
+    topic: 'changes',
+    expected: 'supported',
+  },
+  {
+    title: 'PostgreSQL 16.2',
+    url: 'https://www.postgresql.org/docs/release/16.2/',
+    revision: '16.2',
+    quote: 'If you suspect such corruption, reindex affected indexes after installing this update.',
+    topic: 'limitations',
+    expected: 'supported',
+  },
+  {
     title: 'Python Release Python 3.12.0 | Python.org',
     url: 'https://www.python.org/downloads/release/python-3120/',
     revision: '3.12.0',
