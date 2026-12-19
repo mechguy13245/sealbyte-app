@@ -442,8 +442,7 @@ progress {
   padding: 0 14px 14px;
   box-shadow: 0 1px 2px #14282409;
 }
-.composer > textarea,
-.composer > textarea:focus {
+.composer > textarea {
   border: none;
   box-shadow: none;
   outline: none;

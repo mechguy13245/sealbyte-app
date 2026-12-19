@@ -179,6 +179,27 @@ test('edited and dropped sources survive a focused review with highlighted citat
 test.describe('touch intake', () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 740 } })
 
+  test('tapping the review depth while typing keeps the target still and selects it on the first tap', async ({
+    page,
+  }) => {
+    await details(page)
+    const notes = box(page, 'Evidence notes')
+    await notes.fill(manifest)
+    const light = page.getByRole('radio', { name: /Light/ })
+    await light.scrollIntoViewIfNeeded()
+    const position = () => light.evaluate((input) => input.getBoundingClientRect().top + scrollY)
+    const before = await position()
+    await light.tap()
+    expect(await position()).toBeCloseTo(before, 0)
+    await expect(light).toBeChecked()
+    await notes.tap()
+    await expect(notes).toHaveCSS('font-size', '16px')
+    await button(page, 'Add note').tap()
+    await expect(notes).toBeFocused()
+    await page.getByRole('radio', { name: /Standard/ }).tap()
+    await expect(page.getByRole('radio', { name: /Standard/ })).toBeChecked()
+  })
+
   test('a rejected source can be corrected and submitted exactly once', async ({ page }) => {
     const run = button(page, 'Run AI review')
     await run.tap()
