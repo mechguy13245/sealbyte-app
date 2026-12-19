@@ -105,3 +105,19 @@ test('a repository audit establishes scope alone, including an explicit comparis
     for (const item of [approval, validation, changes, limitations]) assert.equal(item.kind, 'gap')
   }
 })
+
+test('terse changelog enhancements require release context and keep exact excerpts', async () => {
+  const changelogs = holdout.filter(
+    (row) => row.id.startsWith('hold-sqlite-') || row.id === 'hold-postgres-170',
+  )
+  assert.ok(changelogs.length >= 6)
+  for (const row of changelogs) {
+    const { changes } = await review(row)
+    assert.equal(changes.kind, row.expected[4] === 'S' ? 'supported' : 'gap', row.id)
+    if (changes.kind === 'supported')
+      assert.ok(changes.citations.some((c) => row.documents[c.source].text.includes(c.quote)))
+  }
+  const standalone = changelogs.find((r) => r.id === 'hold-sqlite-3491')
+  const withoutHeading = await review({ ...standalone, documents: standalone.documents.slice(1) })
+  assert.equal(withoutHeading.changes.kind, 'gap')
+})
