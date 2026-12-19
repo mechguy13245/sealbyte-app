@@ -1,0 +1,560 @@
+[
+  {
+    "id": "fresh-suse-kde",
+    "title": "openSUSE staging KDE job 6413844",
+    "revision": "H.879.1",
+    "mode": "light",
+    "url": "https://openqa.opensuse.org/tests/6413844",
+    "documents": [
+      {
+        "name": "suse-kde-summary.txt",
+        "text": "Results for #6413844 opensuse-Staging:H-Staging-DVD-x86_64-BuildH.879.1-kde@64bit\n Badge\n73  1  1 \nResult: failed"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The staging KDE job failed. The overall result supplies no successful validation or release decision."
+  },
+  {
+    "id": "fresh-suse-yast",
+    "title": "openSUSE Tumbleweed YaST job 6413850",
+    "revision": "20261218",
+    "mode": "light",
+    "url": "https://openqa.opensuse.org/tests/6413850",
+    "documents": [
+      {
+        "name": "suse-yast-summary.txt",
+        "text": "Results for #6413850 opensuse-Tumbleweed-LegacyX86-NET-i586-Build20261218-yast2_ncurses@32bit\n Badge\n17 \nResult: passed"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The 32-bit YaST ncurses scenario passed on this Tumbleweed build. It supplies no release approval."
+  },
+  {
+    "id": "fresh-fedora-podman",
+    "title": "Fedora 46 container update job 5861284",
+    "revision": "FEDORA-2026-2ff976f854",
+    "mode": "light",
+    "url": "https://openqa.fedoraproject.org/tests/5861284",
+    "documents": [
+      {
+        "name": "fedora-podman-job.txt",
+        "text": "Results for #5861284 fedora-46-updates-container-x86_64-BuildUpdate-FEDORA-2026-2ff976f854-podman@64bit\n Badge\n7 \nResult: passed"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The Podman scenario passed on the identified Fedora update. This result does not authorize a release."
+  },
+  {
+    "id": "fresh-requests-tests",
+    "title": "Requests tests on GitHub Actions, run 2192",
+    "revision": "aa845ae",
+    "mode": "light",
+    "url": "https://github.com/psf/requests/actions/runs/47872146660",
+    "documents": [
+      {
+        "name": "requests-tests-commit.txt",
+        "text": "pushed\n aa845ae"
+      },
+      {
+        "name": "requests-tests-status.txt",
+        "text": "Status\nFailure\nTotal duration\n4m 21s"
+      },
+      {
+        "name": "requests-tests-workflow.txt",
+        "text": "run-tests.yml\non: push\nNo Character Detection\n1m 37s\nurllib3 1.x\n1m 41s\nMatrix: build\n23 jobs completed"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The test workflow ran against this commit and ended in failure. Completed matrix jobs alone cannot establish a passing suite. There is no approval."
+  },
+  {
+    "id": "fresh-pytest-tests",
+    "title": "pytest on GitHub Actions, run 12641",
+    "revision": "9769a73",
+    "mode": "light",
+    "url": "https://github.com/pytest-dev/pytest/actions/runs/50453500436",
+    "documents": [
+      {
+        "name": "pytest-tests-run.txt",
+        "text": "pushed\n 9769a73\nmain\nStatus\nSuccess"
+      },
+      {
+        "name": "pytest-tests-workflow.txt",
+        "text": "test.yml\non: push\npackage\n27s\nMatrix: build\n30 jobs completed"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The push identifies a commit and the test workflow reports success. No release decision is shown."
+  },
+  {
+    "id": "fresh-serde-ci",
+    "title": "Serde CI run 4600 without the push line",
+    "revision": "0233d41",
+    "mode": "light",
+    "url": "https://github.com/serde-rs/serde/actions/runs/48176955153",
+    "documents": [
+      {
+        "name": "serde-ci-heading.txt",
+        "text": "CI\nRelease 1.0.230 #4600"
+      },
+      {
+        "name": "serde-ci-summary.txt",
+        "text": "Status\nSuccess\nTotal duration\n1m 15s\nArtifacts\n1\nci.yml\non: push\nTest suite\n32s\nTest suite (windows)\n56s"
+      }
+    ],
+    "expected": "GSG",
+    "reason": "The named suite jobs belong to a successful CI run. The release number and run ID do not supply the requested commit. A release title alone gives no sign-off."
+  },
+  {
+    "id": "fresh-netbsd-amd64",
+    "title": "NetBSD-current amd64 automated tests",
+    "revision": "2026.11.01.10.52.49",
+    "mode": "light",
+    "url": "https://releng.netbsd.org/b5reports/amd64/commits-2026.11.html",
+    "documents": [
+      {
+        "name": "netbsd-amd64-snapshot.txt",
+        "text": "commit 2026.11.01.10.52.49"
+      },
+      {
+        "name": "netbsd-amd64-summary.txt",
+        "text": "build: OK with 820862 lines of log, install: OK, tests: 10848 passed, 615 skipped, 142 expected_failure, 14 failed"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The source timestamp identifies the snapshot. The test suite records 14 failures despite successful build and install steps. No approval is given."
+  },
+  {
+    "id": "fresh-netbsd-10-summary",
+    "title": "NetBSD 10 amd64 test totals without the snapshot line",
+    "revision": "2026.10.01.14.40.27",
+    "mode": "light",
+    "url": "https://releng.netbsd.org/b5reports/amd64-10/commits-2026.10.html",
+    "documents": [
+      {
+        "name": "netbsd-10-summary-summary.txt",
+        "text": "build: OK with 761146 lines of log, install: OK, tests: 10644 passed, 612 skipped, 72 expected_failure, 6 failed"
+      }
+    ],
+    "expected": "GGG",
+    "reason": "This summary omits the commit timestamp. Six failures remain in the suite even after expected failures are counted separately. No sign-off is recorded."
+  },
+  {
+    "id": "fresh-openssl-arm64",
+    "title": "OpenSSL on Ubuntu Jammy arm64",
+    "revision": "3.0.2-0ubuntu1.32",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/o/openssl/jammy/arm64",
+    "documents": [
+      {
+        "name": "openssl-arm64-package.txt",
+        "text": "openssl [jammy/arm64]"
+      },
+      {
+        "name": "openssl-arm64-run.txt",
+        "text": "3.0.2-0ubuntu1.32\topenssl/3.0.2-0ubuntu1.32\t\t2026-12-11 02:24:58 UTC\t0h 01m 30s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The package’s own arm64 validation passed on this version. The result row contains no sign-off."
+  },
+  {
+    "id": "fresh-systemd-s390x",
+    "title": "systemd on Ubuntu Jammy s390x",
+    "revision": "249.11-0ubuntu3.23",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/s/systemd/jammy/s390x",
+    "documents": [
+      {
+        "name": "systemd-s390x-package.txt",
+        "text": "systemd [jammy/s390x]"
+      },
+      {
+        "name": "systemd-s390x-run.txt",
+        "text": "249.11-0ubuntu3.23\tlinux-meta/5.15.0.204.176 linux-signed/5.15.0-204.214 linux/5.15.0-204.214\t\t2026-11-09 00:32:44 UTC\t0h 28m 13s\t-\t fail"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The systemd package test failed when triggered by kernel packages. The result applies to this run and provides no release decision."
+  },
+  {
+    "id": "fresh-flink-1206",
+    "title": "Apache Flink 1.20.6 vote withdrawal",
+    "revision": "1.20.6",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@flink.apache.org/msg89966.html",
+    "documents": [
+      {
+        "name": "flink-1206-subject.txt",
+        "text": "[RESULT] [VOTE] Release Apache Flink 1.20.6 CANCELLED"
+      },
+      {
+        "name": "flink-1206-decision.txt",
+        "text": "The vote on Flink 1.20.6 has been cancelled because of the bundled license \nissues (FLINK-41538). A new RC will follow."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "Cancellation leaves approval open. A replacement candidate is planned. The notice makes no claim about successful tests or a delivered fix."
+  },
+  {
+    "id": "fresh-lucene-900-rc2",
+    "title": "Apache Lucene 9.0.0 RC2 release vote",
+    "revision": "9.0.0 RC2",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@lucene.apache.org/msg313848.html",
+    "documents": [
+      {
+        "name": "lucene-900-rc2-subject.txt",
+        "text": "[RESULT][VOTE] Release Lucene 9.0.0 RC2"
+      },
+      {
+        "name": "lucene-900-rc2-decision.txt",
+        "text": "This vote has failed. I'll create a new RC."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The release vote failed. Preparing another candidate is a concrete follow-up. The message reports no tests, scope or delivered change."
+  },
+  {
+    "id": "fresh-lucene-980-rc1",
+    "title": "Apache Lucene 9.8.0 candidate ballot",
+    "revision": "9.8.0 RC1",
+    "mode": "light",
+    "url": "https://www.mail-archive.com/dev@lucene.apache.org/msg316188.html",
+    "documents": [
+      {
+        "name": "lucene-980-rc1-subject.txt",
+        "text": "[RESULT] [VOTE] Release Lucene 9.8.0 RC1"
+      },
+      {
+        "name": "lucene-980-rc1-tally.txt",
+        "text": "+1  11  (9 binding)\n 0  0\n-1  0\n\nThis vote has PASSED"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The tally and decision establish sign-off. The pass refers to the ballot alone."
+  },
+  {
+    "id": "fresh-cassandra-414",
+    "title": "Apache Cassandra 4.1.4 ballot",
+    "revision": "4.1.4",
+    "mode": "light",
+    "url": "https://www.mail-archive.com/dev@cassandra.apache.org/msg22815.html",
+    "documents": [
+      {
+        "name": "cassandra-414-subject.txt",
+        "text": "[RESULT][VOTE] Release Apache Cassandra 4.1.4"
+      },
+      {
+        "name": "cassandra-414-decision.txt",
+        "text": "The vote has passed with three binding +1s and no vetoes."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "Three binding votes carried the release without a veto. No test run appears in the decision."
+  },
+  {
+    "id": "fresh-airflow-250",
+    "title": "Apache Airflow release from RC3",
+    "revision": "2.5.0rc3",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@airflow.apache.org/msg09301.html",
+    "documents": [
+      {
+        "name": "airflow-250-subject.txt",
+        "text": "[RESULT][VOTE] Release Airflow 2.5.0 from 2.5.0rc3"
+      },
+      {
+        "name": "airflow-250-decision.txt",
+        "text": "Apache Airflow 2.5.0 (based on RC3) has been accepted."
+      },
+      {
+        "name": "airflow-250-announcement.txt",
+        "text": "I'll continue with the release process, and the release announcement will\nfollow shortly."
+      }
+    ],
+    "expected": "SGSGGS",
+    "reason": "The subject names the exact candidate. The project accepted it and plans an announcement. Acceptance establishes neither test success nor a delivered change or review scope."
+  },
+  {
+    "id": "fresh-tomcat-7030",
+    "title": "Apache Tomcat 7.0.30 vote",
+    "revision": "7.0.30",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@tomcat.apache.org/msg66750.html",
+    "documents": [
+      {
+        "name": "tomcat-7030-subject.txt",
+        "text": "[VOTE][RESULT] Release Apache Tomcat 7.0.30"
+      },
+      {
+        "name": "tomcat-7030-outcome.txt",
+        "text": "The vote therefore passes and the 7.0.30 proposed release will be\nreleased shortly."
+      },
+      {
+        "name": "tomcat-7030-announcement.txt",
+        "text": "I'll make the announcement once most of the mirrors have the release."
+      }
+    ],
+    "expected": "SGSGGS",
+    "reason": "The vote passes. Publication and an announcement after mirror propagation remain planned. No tests, review scope or shipped changes are reported."
+  },
+  {
+    "id": "fresh-netbeans-122",
+    "title": "Apache NetBeans source release decision",
+    "revision": "12.2",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@netbeans.apache.org/msg06771.html",
+    "documents": [
+      {
+        "name": "netbeans-122-decision.txt",
+        "text": "Apache NetBeans 12.2 source release bundle has been accepted by the community."
+      },
+      {
+        "name": "netbeans-122-next.txt",
+        "text": "The next round will be the convenience binary votes as much as possible in parallel this time."
+      }
+    ],
+    "expected": "SGSGGS",
+    "reason": "The source bundle was accepted. Separate binary votes are still planned. The message gives no test run, audit scope or delivered feature."
+  },
+  {
+    "id": "fresh-ambari-210-rc1",
+    "title": "Apache Ambari ballot without the subject",
+    "revision": "2.1.0 RC1",
+    "mode": "light",
+    "url": "https://www.mail-archive.com/dev@ambari.apache.org/msg62504.html",
+    "documents": [
+      {
+        "name": "ambari-210-rc1-decision.txt",
+        "text": "The voting period for RC1 has completed, and the vote is in favor of releasing \nRC1."
+      }
+    ],
+    "expected": "GGS",
+    "reason": "The closing message explicitly favors releasing RC1. It omits the version number from the subject and reports no test result."
+  },
+  {
+    "id": "fresh-k2-scope",
+    "title": "Code4rena K2 review",
+    "revision": "a961e4d8d0122206aa66db3a10ec19149dbc12b7",
+    "mode": "standard",
+    "url": "https://code4rena.com/reports/2026-04-k2",
+    "documents": [
+      {
+        "name": "k2-scope-target.txt",
+        "text": "The code under review can be found within the C4 K2 repository"
+      },
+      {
+        "name": "k2-scope-source.txt",
+        "text": "The code in C4’s K2 repository was pulled from:\n\nRepository: https://github.com/Shapeshifter-Technologies/k2-contracts\nCommit hash: a961e4d8d0122206aa66db3a10ec19149dbc12b7"
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit identifies the reviewed K2 repository and pins its source commit. The scope establishes no outcomes or commitments."
+  },
+  {
+    "id": "fresh-jupiter-scope",
+    "title": "Code4rena Jupiter Lend review",
+    "revision": "626b177f235224bc5d074d39439cd2558f542886",
+    "mode": "standard",
+    "url": "https://code4rena.com/reports/2026-02-jupiter-lend",
+    "documents": [
+      {
+        "name": "jupiter-scope-target.txt",
+        "text": "The code under review can be found within the Jupiter Lend Solana Program repository"
+      },
+      {
+        "name": "jupiter-scope-source.txt",
+        "text": "Repository: https://github.com/Instadapp/fluid-solana-programs\nCommit hash: 626b177f235224bc5d074d39439cd2558f542886"
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The review names the Jupiter Lend Solana program and links its source to one commit. Neither a test nor a release outcome is given."
+  },
+  {
+    "id": "fresh-miden-diff",
+    "title": "OpenZeppelin Miden Standard comparison",
+    "revision": "8411bf093bde25285708faac152b6d7269009617",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/miden-standard-diff-audit",
+    "documents": [
+      {
+        "name": "miden-diff-scope.txt",
+        "text": "OpenZeppelin performed a diff audit of the 0xMiden/protocol repository between the 2ef8056323df258917d119383a7cdd49b064d88a base commit and the 8411bf093bde25285708faac152b6d7269009617 head commit."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The named protocol repository and both endpoints define a review covering the head commit. The comparison asserts no release outcome or follow-up."
+  },
+  {
+    "id": "fresh-uma-dispute-router",
+    "title": "OpenZeppelin UMA dispute router review, pull request 18",
+    "revision": "05b70e3",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/uma-dispute-router-legacy-oracle-fallback-diff-audit",
+    "documents": [
+      {
+        "name": "uma-dispute-router-scope.txt",
+        "text": "OpenZeppelin conducted a diff audit of two pull requests in the UMAprotocol/protocol-private repository: pull request #18 at commit 05b70e3"
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The auditor identifies two pull requests under review. This excerpt pins the first to a commit. It gives no release, validation, delivery or action statement."
+  },
+  {
+    "id": "fresh-python-393",
+    "title": "Python 3.9.3 recall",
+    "revision": "3.9.3",
+    "mode": "standard",
+    "url": "https://www.python.org/downloads/release/python-393/",
+    "documents": [
+      {
+        "name": "python-393-version.txt",
+        "text": "Python 3.9.3"
+      },
+      {
+        "name": "python-393-recall.txt",
+        "text": "The release you're looking at has been recalled"
+      },
+      {
+        "name": "python-393-replacement.txt",
+        "text": "Please use Python 3.9.4 or newer instead."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The publisher recalls this maintenance release and specifies a replacement. The notice does not claim a delivered fix, validation, approval or review coverage."
+  },
+  {
+    "id": "fresh-curl-8240",
+    "title": "curl 8.24.0 changelog",
+    "revision": "8.24.0",
+    "mode": "standard",
+    "url": "https://curl.se/changes.html#8_24_0",
+    "documents": [
+      {
+        "name": "curl-8240-release.txt",
+        "text": "Fixed in 8.24.0 - December 9 2026"
+      },
+      {
+        "name": "curl-8240-limit.txt",
+        "text": "altsvc: cap 'ma' values at two years maximum"
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated entry records a new age limit for alternative services. It gives no checks, approval, review boundary or pending task."
+  },
+  {
+    "id": "fresh-openssh-99",
+    "title": "OpenSSH 9.9 deprecation schedule",
+    "revision": "9.9",
+    "mode": "standard",
+    "url": "https://www.openssh.org/txt/release-9.9",
+    "documents": [
+      {
+        "name": "openssh-99-release.txt",
+        "text": "OpenSSH 9.9 was released on 2024-09-19."
+      },
+      {
+        "name": "openssh-99-timeline.txt",
+        "text": "OpenSSH plans to remove support for the DSA signature algorithm in\nearly 2025. This release disables DSA by default at compile time."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The release disables DSA by default at build time. Full removal is planned separately. The notice contains no test result, approval or review scope."
+  },
+  {
+    "id": "fresh-node-22120",
+    "title": "Node.js 22.12.0 LTS",
+    "revision": "22.12.0",
+    "mode": "standard",
+    "url": "https://nodejs.org/en/blog/release/v22.12.0",
+    "documents": [
+      {
+        "name": "node-22120-version.txt",
+        "text": "Node.js 22.12.0 (LTS)"
+      },
+      {
+        "name": "node-22120-change.txt",
+        "text": "Added resizable ArrayBuffer support in Buffer"
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release adds support for resizable buffers. LTS identifies a release line and supplies no explicit sign-off. The excerpts contain no validation, review or next action."
+  },
+  {
+    "id": "fresh-wireshark-440",
+    "title": "Wireshark 4.4.0",
+    "revision": "4.4.0",
+    "mode": "standard",
+    "url": "https://www.wireshark.org/docs/relnotes/wireshark-4.4.0.html",
+    "documents": [
+      {
+        "name": "wireshark-440-heading.txt",
+        "text": "Wireshark 4.4.0 Release Notes"
+      },
+      {
+        "name": "wireshark-440-lua.txt",
+        "text": "Support for Lua 5.3 and 5.4 has been added, and support for Lua 5.1 and 5.2 has been removed."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release both adds and drops support for different Lua versions. These are compatible changes. It reports no test run, approval, review or follow-up."
+  },
+  {
+    "id": "fresh-vlc-vetinari",
+    "title": "VLC Vetinari highlights without the patch number",
+    "revision": "3.0.0",
+    "mode": "standard",
+    "url": "https://www.videolan.org/vlc/releases/3.0.0.html",
+    "documents": [
+      {
+        "name": "vlc-vetinari-decoding.txt",
+        "text": "VLC 3.0 activates hardware decoding by default, to get 4K and 8K playback!"
+      }
+    ],
+    "expected": "GGGGSG",
+    "reason": "The highlights give the series and a change to the decoding default. The exact patch version is missing. There is no validation, approval, scope or next step."
+  },
+  {
+    "id": "fresh-debian-bookworm",
+    "title": "Debian 12 processor requirement",
+    "revision": "12 bookworm",
+    "mode": "standard",
+    "url": "https://www.debian.org/News/2023/20230610",
+    "documents": [
+      {
+        "name": "debian-bookworm-heading.txt",
+        "text": "Debian 12 bookworm released"
+      },
+      {
+        "name": "debian-bookworm-requirement.txt",
+        "text": "the new minimum processor requirement is i686. If your machine is not compatible with this requirement, it is recommended that you stay with bullseye for the remainder of its support cycle."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The new i686 minimum is a delivered compatibility change. The project advises owners of incompatible machines to remain on bullseye. No test, approval or review is shown."
+  },
+  {
+    "id": "fresh-freebsd-142",
+    "title": "FreeBSD 14.2 release notes",
+    "revision": "14.2-RELEASE",
+    "mode": "standard",
+    "url": "https://www.freebsd.org/releases/14.2R/relnotes/",
+    "documents": [
+      {
+        "name": "freebsd-142-heading.txt",
+        "text": "FreeBSD 14.2-RELEASE Release Notes"
+      },
+      {
+        "name": "freebsd-142-upgrade.txt",
+        "text": "Upgrading FreeBSD should only be attempted after backing up all data and configuration files."
+      },
+      {
+        "name": "freebsd-142-library.txt",
+        "text": "libarchive has been upgraded to 3.7.7."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The notes record the libarchive upgrade and advise backing up data and configuration files first. They give no validation, release approval or review scope."
+  }
+]
