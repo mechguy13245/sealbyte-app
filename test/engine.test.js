@@ -326,9 +326,9 @@ test('external editor cannot mutate or invent citations or hide contradictions',
 })
 test('long Unicode evidence preserves whole characters and short documents stay visible under the passage cap', async () => {
   const text = 'v2.3' + 'あ'.repeat(345) + '😀' + '文'.repeat(50)
-  const many = Array.from({ length: 150 }, (_, i) => 'Note ' + i).join('\n')
+  const many = Array.from({ length: 450 }, (_, i) => 'Note ' + i).join('\n')
   const { byId, metrics } = await review([text + '\n' + many, full[2]], { mode: 'light' })
-  assert.equal(metrics.passages, 128)
+  assert.equal(metrics.passages, 384)
   assert.ok(metrics.skipped > 0)
   assert.equal(byId.approval.kind, 'supported')
   assert.equal(byId.approval.citations[0].source, 1)

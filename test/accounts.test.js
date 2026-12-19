@@ -556,7 +556,7 @@ test('restoring a near-expiry key uses its actual deadline and promotion include
   await guest.post('list')
   await guest.post(
     'makeKey',
-    { draft: { ...draft, docs: [{ name: '', text: vote.text.repeat(700) }] } },
+    { draft: { ...draft, docs: [{ name: '', text: 'x'.repeat(60001) }] } },
     400,
   )
   assert.equal((await guest.post('list')).profile, null)

@@ -1,0 +1,25 @@
+Vaultline CI: test summary
+Workflow: ci.yml   Run #1873   Branch: release/v2.4.0
+Commit: 9b41f0e3c7a2d85e61f4b09a2c3d7e8f1a6b5c40
+Date: 2026-12-18 14:02 UTC
+
+$ forge test --profile ci
+Ran 38 test suites in 212.4s (1843.1s CPU time): 411 tests passed, 0 failed, 1 skipped (412 total tests)
+
+Skipped:
+  [SKIP] testFork_BaseSequencerDowntime_RejectsStalePrice() (test/fork/OracleAdapterBase.t.sol): requires BASE_RPC_URL
+
+Invariant tests (runs: 256, depth: 500)
+  invariant_totalDebtLeCollateralValue   runs: 256  calls: 128000  reverts: 0   PASS
+  invariant_isolatedDebtCeiling          runs: 256  calls: 128000  reverts: 0   PASS
+  invariant_noBadDebtAfterLiquidation    runs: 256  calls: 128000  reverts: 0   PASS
+
+$ forge coverage (src/)
+  LendingPool.sol          96.1% lines   91.8% branches
+  LiquidationManager.sol   94.4% lines   88.0% branches
+  IsolatedMarket.sol       98.0% lines   95.5% branches
+  OracleAdapter.sol        71.2% lines   52.9% branches
+
+Upgrade simulation (Tenderly)
+  Ethereum mainnet fork at block 23,814,200: success
+  Base: not run

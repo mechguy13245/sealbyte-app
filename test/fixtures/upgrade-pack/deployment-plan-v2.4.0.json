@@ -1,0 +1,31 @@
+{
+  "release": "v2.4.0",
+  "commit": "9b41f0e3c7a2d85e61f4b09a2c3d7e8f1a6b5c40",
+  "governance": {
+    "proposal": "VIP-37",
+    "offchainVote": "passed 2026-12-15, 92.4% for, quorum met",
+    "onchainExecution": "pending Safe threshold (3 of 4 confirmations collected)"
+  },
+  "networks": [
+    {
+      "chain": "ethereum",
+      "chainId": 1,
+      "safe": "0x3C1b7E2a9F04d5B86c1e0A7D2b93F4e5C6a8D901",
+      "timelock": "0x7A20c4E91b3F5d6E8a0B1c2D3e4F5a6B7c8D9e0F",
+      "timelockDelayHours": 48,
+      "safeTxHash": "0x6e0f2b9a4c8d1e3f5a7b9c0d2e4f6a8b0c1d3e5f7a9b0c2d4e6f8a0b1c3d5e7f",
+      "upgrades": [
+        { "proxy": "LendingPool", "address": "0x5f1C8e2D3a4B6c7E9f0A1b2C3d4E5f6A7b8C9d0E", "newImplementation": "0x9E8d7C6b5A4f3E2d1C0b9A8f7E6d5C4b3A2f1E0d" },
+        { "proxy": "LiquidationManager", "address": "0x1A2b3C4d5E6f7A8b9C0d1E2f3A4b5C6d7E8f9A0b", "newImplementation": "0x0B9a8F7e6D5c4B3a2F1e0D9c8B7a6F5e4D3c2B1a" }
+      ],
+      "simulation": "Tenderly simulation 2026-12-18: success"
+    },
+    {
+      "chain": "base",
+      "chainId": 8453,
+      "safe": "0x3C1b7E2a9F04d5B86c1e0A7D2b93F4e5C6a8D901",
+      "timelockDelayHours": 48,
+      "simulation": "not run"
+    }
+  ]
+}

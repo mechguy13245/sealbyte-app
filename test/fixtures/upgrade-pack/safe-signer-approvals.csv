@@ -1,0 +1,9 @@
+signer,role,channel,decision,date,notes
+0x8F3a...91c2 Maya Okafor,Head of Protocol Engineering,Safe,confirmed,2026-12-18,Proposer
+0x2B7d...4e10 Daniel Reyes,Senior Solidity Engineer,Safe,confirmed,2026-12-18,
+0x91Ce...7a05 Priya Nair,Risk Council,Safe,confirmed,2026-12-19,Parameters approved per ARFC-37
+0x4D02...b8e3 Kenji Watanabe,External signer,Safe,requested changes,2026-12-19,Asked for the Base simulation and M-02 status before signing
+0xA61f...03dd Lena Fischer,External signer,Safe,pending,,
+0x7E59...c21a Tomas Herrera,External signer,Safe,pending,,
+0x0C88...5f47 Vaultline Foundation,Foundation,Safe,pending,,
+threshold,4 of 7 confirmations required,,,,
