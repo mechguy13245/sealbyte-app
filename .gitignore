@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.vercel/
+.local/
+.sealbyte/
+model-assets/
+test-results/
+playwright-report/
+coverage/
+.DS_Store
+*.key
+*.pem
+*.log

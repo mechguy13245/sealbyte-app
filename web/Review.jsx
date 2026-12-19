@@ -1,0 +1,720 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Check,
+  ChevronRight,
+  FileText,
+  Link2,
+  Link2Off,
+  LockKeyhole,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { call } from './api.js'
+import {
+  Badge,
+  Button,
+  Loading,
+  Modal,
+  PrivateLink,
+  Problem,
+  Signal,
+  localDate,
+  useTask,
+} from './kit.jsx'
+import { Excerpt, Kind, Report } from './Report.jsx'
+
+function Source({ doc, quote, close }) {
+  const target = useRef(null)
+  useEffect(() => {
+    target.current?.scrollIntoView({ block: 'center' })
+  }, [])
+  const index = quote ? doc.text.indexOf(quote) : -1
+  return (
+    <Modal title={doc.name} close={close}>
+      <div className="source-text" dir="auto">
+        {index < 0 ? (
+          doc.text
+        ) : (
+          <>
+            {doc.text.slice(0, index)}
+            <mark ref={target}>{quote}</mark>
+            {doc.text.slice(index + quote.length)}
+          </>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+function Snapshot({ record, open }) {
+  const info = record.analysis?.metrics
+  return (
+    <section className="panel pane stack snapshot">
+      <h2>Evidence snapshot</h2>
+      <div>
+        {record.documents.map((doc, i) => (
+          <button type="button" className="view-doc" key={i} onClick={() => open({ doc })}>
+            <FileText size={16} />
+            <span>{doc.name}</span>
+            <ChevronRight size={15} />
+          </button>
+        ))}
+      </div>
+      <dl className="proof">
+        {info && (
+          <div>
+            <dt>Evidence model</dt>
+            <dd>{info.model}</dd>
+          </div>
+        )}
+        {info && (
+          <div>
+            <dt>Analysis</dt>
+            <dd>
+              {info.passages} passages · {(info.durationMs / 1000).toFixed(2)}s
+            </dd>
+          </div>
+        )}
+        {record.allowExternal && (
+          <div>
+            <dt>External excerpt selection</dt>
+            <dd>{info?.generated ? 'Used' : 'Authorized'}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Evidence digest</dt>
+          <dd>{record.digest}</dd>
+        </div>
+        {record.previous && (
+          <div>
+            <dt>Previous revision</dt>
+            <dd>
+              {record.role === 'lead' ? (
+                <a href={'#review/' + record.previous.id}>{record.previous.revision}</a>
+              ) : (
+                record.previous.revision
+              )}
+            </dd>
+          </div>
+        )}
+        {record.expiresAt && (
+          <div>
+            <dt>Retained until</dt>
+            <dd>{localDate(record.expiresAt)}</dd>
+          </div>
+        )}
+      </dl>
+    </section>
+  )
+}
+
+function Decision({ decision, item, mutate, busy, action, setAction }) {
+  async function save(verdict, value) {
+    if (await mutate('decide', { observationId: item.id, verdict, ...value })) setAction('')
+  }
+  if (decision && !action)
+    return (
+      <Button variant="text" icon={Pencil} disabled={!!busy} onClick={() => setAction('choose')}>
+        Change decision
+      </Button>
+    )
+  if (action === 'edit' || action === 'exclude') {
+    const edit = action === 'edit'
+    return (
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const value = new FormData(e.currentTarget).get('replacement')
+          save(action, edit ? { text: value } : { reason: value })
+        }}
+      >
+        <label className="field">
+          {edit ? 'Edited observation' : 'Reason for exclusion'}
+          <textarea
+            aria-label={edit ? 'Edited observation' : 'Reason for exclusion'}
+            name="replacement"
+            required
+            autoFocus
+            rows={4}
+            maxLength={4000}
+            defaultValue={edit ? decision?.text || item.draft : decision?.reason}
+          />
+        </label>
+        <div className="row">
+          <Button
+            type="submit"
+            variant={edit ? 'primary' : 'danger'}
+            loading={busy === 'decide'}
+            disabled={!!busy}
+          >
+            {edit ? 'Save edit' : 'Confirm exclusion'}
+          </Button>
+          <Button variant="text" onClick={() => setAction('')} disabled={!!busy}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    )
+  }
+  return (
+    <div className="row decisions">
+      <Button icon={Check} onClick={() => save('accept')} disabled={!!busy}>
+        Accept
+      </Button>
+      <Button variant="secondary" icon={Pencil} onClick={() => setAction('edit')} disabled={!!busy}>
+        Edit
+      </Button>
+      <Button variant="text" icon={X} onClick={() => setAction('exclude')} disabled={!!busy}>
+        Exclude
+      </Button>
+      {decision && (
+        <Button variant="text" onClick={() => setAction('')}>
+          Cancel
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function Observation({ item, number, record, editable, mutate, busy, open, action, setAction }) {
+  const decision = record.decisions[item.id]
+  return (
+    <article className="panel pane stack observation">
+      <div className="row between">
+        <span className="mono meta">
+          {String(number).padStart(2, '0')} / {item.category}
+        </span>
+        <Kind value={item.kind} />
+      </div>
+      <h2>{item.title}</h2>
+      {decision && (
+        <span className={'decision ' + decision.verdict}>
+          {
+            { accept: 'Accepted', edit: 'Edited by lead', exclude: 'Excluded from report' }[
+              decision.verdict
+            ]
+          }
+        </span>
+      )}
+      <p className="statement" dir="auto">
+        {decision?.text || item.draft}
+      </p>
+      {decision?.verdict === 'edit' && (
+        <details>
+          <summary>Original AI draft</summary>
+          <p className="statement">{item.draft}</p>
+        </details>
+      )}
+      {decision?.reason && (
+        <div className="notice statement">
+          <div>
+            <strong>Exclusion reason</strong>
+            <p>{decision.reason}</p>
+          </div>
+        </div>
+      )}
+      {item.citations.map(({ source, quote }, i) => {
+        const doc = record.documents[source]
+        return <Excerpt key={i} name={doc.name} quote={quote} onOpen={() => open({ doc, quote })} />
+      })}
+      {!item.citations.length && <p className="fine">No supporting excerpt was identified.</p>}
+      {item.question && (
+        <div className="prompt">
+          <strong>Follow-up</strong>
+          <p>{item.question}</p>
+        </div>
+      )}
+      {editable && (
+        <div className="controls">
+          <Decision
+            action={action}
+            setAction={setAction}
+            decision={decision}
+            item={item}
+            mutate={mutate}
+            busy={busy}
+          />
+        </div>
+      )}
+    </article>
+  )
+}
+
+function Progress({ count, total }) {
+  return (
+    <div className="stack progress" aria-live="polite">
+      <strong>
+        {count} of {total} observations reviewed
+      </strong>
+      <progress value={count} max={total} aria-label="Observations reviewed" />
+    </div>
+  )
+}
+
+function Name({ name, role }) {
+  return (
+    <label className="field">
+      {role} reviewer
+      <input
+        type="text"
+        name="name"
+        key={name}
+        defaultValue={name}
+        readOnly={!!name}
+        placeholder="Full name"
+        maxLength={100}
+        required
+      />
+    </label>
+  )
+}
+
+function Approval({ record, busy, mutate, invitation, unsaved }) {
+  const [returning, setReturning] = useState(false)
+  const lead = record.role === 'lead'
+  const total = record.analysis.observations.length
+  const decisions = Object.values(record.decisions)
+  const approved = decisions.filter((d) => d.verdict !== 'exclude').length
+  const ready = decisions.length === total
+  function submit(e) {
+    e.preventDefault()
+    if (lead && unsaved) return
+    const data = Object.fromEntries(new FormData(e.currentTarget))
+    mutate(lead ? 'submit' : returning ? 'return' : 'sign', data)
+  }
+  if (lead && record.status === 'peer')
+    return (
+      <div className="panel pane stack">
+        <h2>Awaiting peer review</h2>
+        {record.peerJoined ? (
+          <p>The independent reviewer has access. Refresh to check for changes.</p>
+        ) : (
+          <>
+            {invitation ? (
+              <PrivateLink
+                key={invitation}
+                token={invitation}
+                type="invite"
+                id={record.id}
+                expiresAt={record.inviteExpiresAt}
+              />
+            ) : (
+              <p>Share the one-use invitation separately. If you no longer have it, replace it below.</p>
+            )}
+            <Button
+              variant="secondary"
+              icon={RefreshCw}
+              loading={busy === 'submit'}
+              disabled={!!busy}
+              onClick={() => mutate('submit', { name: record.leadName })}
+            >
+              Replace invitation
+            </Button>
+            <p className="fine">Replacing the invitation revokes the current link.</p>
+          </>
+        )}
+      </div>
+    )
+  if (!lead && record.status === 'returned')
+    return (
+      <div className="panel pane stack">
+        <h2>Changes requested</h2>
+        <p>Refresh this review after the lead submits the revised draft.</p>
+      </div>
+    )
+  return (
+    <form className="panel pane stack" onSubmit={submit}>
+      <h2>{lead ? 'Lead review' : 'Peer review'}</h2>
+      {lead && <Progress count={decisions.length} total={total} />}
+      {!lead && (
+        <p>
+          Submitted by <strong>{record.leadName}</strong>. Check each observation and the cited evidence
+          before signing.
+        </p>
+      )}
+      {ready && (
+        <p>
+          {approved
+            ? approved + ' of ' + total + ' observations will be included with their cited excerpts.'
+            : 'Approve at least one observation to continue.'}
+        </p>
+      )}
+      {lead && unsaved && (
+        <p role="status" className="notice">
+          Save or cancel open decisions before submitting.
+        </p>
+      )}
+      <Name role={lead ? 'Lead' : 'Peer'} name={lead ? record.leadName : record.peerName} />
+      {lead ? (
+        <>
+          <Button
+            type="submit"
+            icon={Send}
+            loading={busy === 'submit'}
+            disabled={!!busy || !ready || !approved || unsaved}
+          >
+            Send for peer review
+          </Button>
+          <p className="fine">
+            {record.peerJoined
+              ? 'Resubmitting freezes your decisions for the same reviewer.'
+              : 'This freezes your decisions and creates a one-use invitation valid for up to 24 hours. A peer can view all evidence.'}
+          </p>
+        </>
+      ) : returning ? (
+        <>
+          <label className="field">
+            Feedback
+            <textarea name="feedback" rows={5} autoFocus required maxLength={4000} />
+          </label>
+          <Button type="submit" disabled={!!busy} loading={busy === 'return'}>
+            Send feedback
+          </Button>
+          <Button variant="text" onClick={() => setReturning(false)} disabled={!!busy}>
+            Cancel
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="fine">
+            Signing locks the report. Reviewer names and approved excerpts appear in the signed edition.
+          </p>
+          <Button type="submit" icon={BadgeCheck} disabled={!!busy} loading={busy === 'sign'}>
+            Sign report
+          </Button>
+          <Button
+            variant="secondary"
+            icon={RotateCcw}
+            disabled={!!busy}
+            onClick={() => setReturning(true)}
+          >
+            Return for changes
+          </Button>
+        </>
+      )}
+    </form>
+  )
+}
+
+function Sharing({ record, token, busy, mutate }) {
+  const active = record.shareExpiresAt && Date.parse(record.shareExpiresAt) > Date.now()
+  return (
+    <section className="panel pane stack">
+      <h2>Report access</h2>
+      {active && token ? (
+        <PrivateLink
+          type="report"
+          id={record.id}
+          expiresAt={record.shareExpiresAt}
+          token={token}
+          key={token}
+        />
+      ) : (
+        <p>
+          {active
+            ? 'The current link expires ' + localDate(record.shareExpiresAt) + '.'
+            : 'Create a read-only link to the signed edition and its cited excerpts for up to 72 hours.'}
+        </p>
+      )}
+      <Button icon={Link2} disabled={!!busy} loading={busy === 'share'} onClick={() => mutate('share')}>
+        {active ? 'Replace report link' : 'Create report link'}
+      </Button>
+      {active && (
+        <>
+          <p className="fine">Replacing the link revokes the previous one.</p>
+          <Button
+            variant="secondary"
+            icon={Link2Off}
+            disabled={!!busy}
+            loading={busy === 'unshare'}
+            onClick={() => mutate('unshare')}
+          >
+            Revoke report link
+          </Button>
+        </>
+      )}
+      <a className="btn secondary" href={'#reassess/' + record.id}>
+        Reassess
+        <ArrowRight size={16} />
+      </a>
+    </section>
+  )
+}
+
+function Inference({ record, busy, retry }) {
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => {
+    const delay = Date.parse(record.retryAt) - Date.now()
+    if (!(delay > 0)) {
+      setWaiting(false)
+      return
+    }
+    setWaiting(true)
+    const timer = setTimeout(() => setWaiting(false), delay + 100)
+    return () => clearTimeout(timer)
+  }, [record.retryAt])
+  return (
+    <section className="panel stack">
+      <div className="model">
+        <Signal active={busy === 'run'} />
+        <div className="chip-line">
+          <LockKeyhole size={15} />
+          Evidence saved
+        </div>
+        <strong>
+          {record.documents.length} {record.documents.length === 1 ? 'source' : 'sources'}
+        </strong>
+        <span>Revision {record.revision}</span>
+      </div>
+      <div className="pane stack">
+        {busy === 'run' ? (
+          <>
+            <Loading>Analyzing evidence…</Loading>
+            <p>SealByte is comparing passages and drafting observations. This can take a moment.</p>
+          </>
+        ) : (
+          <>
+            <h2>
+              {record.status === 'running'
+                ? 'Analysis in progress'
+                : record.status === 'queued'
+                  ? 'Ready for analysis'
+                  : 'Analysis interrupted'}
+            </h2>
+            <p>
+              {record.error ||
+                'Refresh to check the latest status. Retrying checks for completed results before starting another run.'}
+            </p>
+            {waiting && (
+              <p className="fine">
+                If the run remains interrupted, retry after {localDate(record.retryAt)}.
+              </p>
+            )}
+            <Button icon={RotateCcw} onClick={retry} disabled={!!busy || waiting}>
+              Retry analysis
+            </Button>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export default function Review({ id, entry }) {
+  const [record, setRecord] = useState(entry?.record)
+  const [link, setLink] = useState(null)
+  const [actions, setActions] = useState({})
+  const [source, setSource] = useState(null)
+  const [remove, setRemove] = useState(false)
+  const { task, busy, error, setError } = useTask()
+  const latest = async () => {
+    const { record: fresh } = await call('get', { id })
+    if (fresh.status !== record?.status) setActions({})
+    setRecord(fresh)
+    return fresh
+  }
+  function refresh() {
+    return task('refresh', latest)
+  }
+  function run(initial) {
+    return task('run', async () => {
+      const current = initial || (await latest())
+      if (!['running', 'queued', 'failed'].includes(current.status)) return
+      if (current.status === 'running' && Date.parse(current.retryAt) > Date.now()) return
+      try {
+        const { record: result } = await call('run', { id, version: current.version })
+        setRecord(result)
+      } catch (e) {
+        const result = await latest().catch(() => null)
+        if (!result?.analysis) throw e
+      }
+    })
+  }
+  useEffect(() => {
+    if (entry?.autoRun) run(entry.record)
+    else if (!record) refresh()
+  }, [])
+  function mutate(action, payload = {}) {
+    return task(action, async () => {
+      const result = await call(action, { id, version: record.version, ...payload })
+      if (action === 'remove') {
+        window.location.replace('#history')
+        return true
+      }
+      const next = result.record
+      setRecord(next)
+      if (result.token) setLink({ token: result.token, version: next.version })
+      if (next.status !== record.status) {
+        const main = document.getElementById('main')
+        main.focus({ preventScroll: true })
+        window.scrollTo(0, 0)
+      }
+      return true
+    })
+  }
+  if (!record) {
+    return error ? (
+      <div className="center-card stack">
+        <Problem message={error} />
+        <Button variant="secondary" onClick={refresh}>
+          Retry
+        </Button>
+      </div>
+    ) : (
+      <Loading>Loading review…</Loading>
+    )
+  }
+  const lead = record.role === 'lead'
+  const editable = lead && ['review', 'returned'].includes(record.status)
+  const signed = record.status === 'signed'
+  const token = link?.version === record.version ? link.token : null
+  const observations = record.analysis?.observations.map((item, i) => (
+    <Observation
+      key={item.id}
+      number={i + 1}
+      item={item}
+      record={record}
+      busy={busy}
+      editable={editable}
+      mutate={mutate}
+      open={setSource}
+      action={actions[item.id]}
+      setAction={(value) => setActions((prev) => ({ ...prev, [item.id]: value }))}
+    />
+  ))
+  return (
+    <>
+      <div className="tools row between top-actions">
+        <a href="#history" className="back">
+          <ArrowLeft size={15} />
+          Review history
+        </a>
+        <Button
+          icon={RefreshCw}
+          variant="text"
+          onClick={refresh}
+          loading={busy === 'refresh'}
+          disabled={!!busy}
+        >
+          Refresh review
+        </Button>
+      </div>
+      <div className="heading tools">
+        <div>
+          <div className="row">
+            <h1>{record.title}</h1>
+            <Badge status={record.status} />
+          </div>
+          <p className="meta mono">
+            Revision {record.revision} · {record.mode} · {record.role} workspace
+          </p>
+        </div>
+      </div>
+      {!remove && <Problem message={error} />}
+      {record.feedback && !signed && (
+        <div className="notice anchored statement">
+          <div>
+            <strong>Feedback from {record.peerName}</strong>
+            <p>{record.feedback}</p>
+          </div>
+        </div>
+      )}
+      <div className="layout workspace">
+        <div className="stack">
+          {signed ? (
+            <Report report={record.report} signed={record.signed} />
+          ) : record.analysis ? (
+            <>
+              <section className="model summary">
+                <Signal />
+                <div className="chip-line">AI analysis</div>
+                <p>{record.analysis.summary}</p>
+              </section>
+              {observations}
+            </>
+          ) : (
+            <Inference record={record} busy={busy} retry={() => run()} />
+          )}
+          {signed && (
+            <details className="tools panel pane">
+              <summary>Private review history</summary>
+              <div className="stack">
+                {record.feedback && <p className="statement">Peer feedback · {record.feedback}</p>}
+                {observations}
+              </div>
+            </details>
+          )}
+        </div>
+        <aside className="stack tools">
+          {signed
+            ? lead && <Sharing record={record} mutate={mutate} token={token} busy={busy} />
+            : record.analysis && (
+                <Approval
+                  key={record.status}
+                  record={record}
+                  mutate={mutate}
+                  busy={busy}
+                  invitation={token}
+                  unsaved={Object.values(actions).some(Boolean)}
+                />
+              )}
+          <Snapshot record={record} open={setSource} />
+          {lead && (
+            <Button
+              variant="text danger-link"
+              disabled={!!busy}
+              icon={Trash2}
+              onClick={() => {
+                setError('')
+                setRemove(true)
+              }}
+            >
+              Delete review
+            </Button>
+          )}
+        </aside>
+      </div>
+      {source && <Source {...source} close={() => setSource(null)} />}
+      {remove && (
+        <Modal
+          title="Delete this review?"
+          close={() => {
+            if (!busy) {
+              setRemove(false)
+              setError('')
+            }
+          }}
+        >
+          <div className="stack">
+            <p>
+              This permanently deletes the release evidence and decisions, revoking all invitations and
+              report links. Previously downloaded copies remain available.
+            </p>
+            <Problem message={error} />
+            <div className="row">
+              <Button
+                variant="danger"
+                icon={Trash2}
+                loading={busy === 'remove'}
+                onClick={() => mutate('remove')}
+              >
+                Delete review
+              </Button>
+              <Button variant="secondary" disabled={!!busy} onClick={() => setRemove(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}

@@ -1,0 +1,69 @@
+# SealByte
+
+[Open SealByte](https://sealbyte-app.vercel.app) · [Implementation plan](docs/plan.md) · [Evaluation](docs/evaluation.md) · [Signature verification](docs/verification.md)
+
+SealByte reviews the evidence behind a software release. Give it an exact revision and authorized English-language release notes, test results or approvals. The embedded sentence transformer ranks passages for each question. Revision checks and rules for incomplete or contradictory statements turn the matches into a cited first draft. A reviewer can inspect the underlying passage, edit the interpretation, exclude it with a reason or ask the release owner for missing evidence.
+
+The product assesses documentation. It cannot inspect a repository, discover vulnerabilities, prove that the submitted evidence is true, or certify the security of a release. Treat it as a review aid. Use nonconfidential records until access controls and processing terms are approved for your organization.
+
+## Run locally
+
+Use Node 22.16 or later in the Node 22 line. The initial build needs network access to install the locked packages and obtain the model. Later builds reuse verified weights.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:3000`. The development server binds to loopback and serves the built app. Restart the build after changes. Development keys and records are stored under the ignored `.local` directory. Run one development process per storage directory.
+
+### Workflow
+
+1. Start a review with up to eight distinct TXT, Markdown, JSON or CSV documents. Pasted notes count toward the combined 32,000-character limit. Keep secrets, personal data, code and credentials out of uploads. Input filtering is incomplete.
+2. Choose Light for release identity, validation and sign-off. Standard adds review scope, changes and open work. Follow citations to the original text. Check the full original if the model skipped any material.
+3. Decide every observation. At least one must remain. Enter a lead name and send the one-use link privately to a peer in a different browser profile. It expires within 24 hours.
+4. The peer can request changes or sign the frozen edition. Once joined, that peer remains bound to the review. Both reviewers should independently confirm identity outside the app. The server signs the report with its issuer key. The names are self-reported.
+5. Download the JSON, print a PDF or issue a read-only link valid for up to 72 hours. Verify the JSON using **Verify report** or the offline instructions. Revocation cannot recall downloaded copies. Reassessment starts with a new revision and fresh evidence and decisions.
+
+Browser access uses a signed HttpOnly session cookie. Clearing it can permanently remove access. No email recovery or company login is available. The service limits a browser to 30 active reviews and applies a shared hourly limit of 50 creation and inference requests per network address. These limits are suitable for small trials. Use an authenticated entry point, organizational roles, monitored quotas, independent identity verification and a managed key lifecycle before client intake.
+
+### Offline CLI
+
+After `npm run weights`, run `node scripts/audit.js release.json` or pipe JSON to stdin. Include the same title, revision, mode and documents as in [the interface](docs/interfaces.md). Each document has a name and text. The CLI writes an unsigned draft to stdout without storing the record or calling a remote editor.
+
+## How it works
+
+- [Model runtime](lib/model.js) uses the quantized [Xenova all-MiniLM-L6-v2 model](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) and its tokenizer, based on [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) under Apache 2.0. [Build script](scripts/weights.js) pins and checks SHA-256 for all fetched model assets. ONNX Runtime performs CPU inference in the server process. The model is an embedding model. Draft language comes from evidence-specific rules and selected passages.
+- [Evidence engine](lib/engine.js) keeps exact source spans and compares release identifiers, outcomes and scope. Reviewers should check context, omissions, ambiguous language, older revisions and unrelated test suites. [Evaluation notes](docs/evaluation.md) explain the limits.
+- [Service](lib/service.js) saves the input before inference and claims a two-minute lease using conditional writes. Retrying a completed run cannot overwrite a draft. A failed model run has no findings. The lead can resume an interrupted run from history. Each review allows up to four attempts.
+- [Storage](lib/storage.js) uses authenticated encryption and a private Vercel Blob store. Access expires after 30 days. Hosted storage uses whole-day TTLs, so encrypted bytes may persist for an additional day plus provider cleanup time. Local expiry cleanup runs at startup and hourly while the server is running. Manual deletion removes the saved review and revokes its links. Minimal rate counters expire separately.
+- [Review and approval](lib/review.js) validates citation text again before issuing a signed report. Client links show approved content, cited excerpts and approval details. Exclusions, private comments and full source files stay out of the report.
+
+## Deployment
+
+Use the GitHub-connected Vercel project with Node 22 and the Vite preset. Production follows the public repository's main branch. GitHub Actions runs verification on pushes and pull requests. Git deployment and CI run independently. Previews have no access to production evidence.
+
+Configure production secrets in the hosting environment. Never commit values or put them in client variables.
+
+| Variable | Use |
+| --- | --- |
+| APP_KEY | 32 random bytes encoded as base64 for encryption and session derivation |
+| SIGNING_KEY | Base64 of the issuer's Ed25519 PKCS8 private PEM |
+| BLOB_READ_WRITE_TOKEN | Token for the project's private Vercel Blob store |
+| APP_ORIGIN | Override the canonical HTTPS origin if using a custom domain |
+| INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest |
+| AI_MODEL and AI_GATEWAY_API_KEY | Optional hosted excerpt selection through Vercel AI Gateway. Requires explicit consent for each new review |
+
+Keep recovery copies of keys in an access-controlled secret manager. Changing APP_KEY makes existing records unreadable. Archive trusted public keys before rotating the signing key.
+
+The interactive path works without an external job service or model API. If Inngest is enabled, the event contains a random review identifier. After three minutes it checks for a queued or abandoned built-in run. It checks a busy lease once more two minutes later. Recovery skips completed, failed and external-editor runs. Scheduler delivery is best effort. The external editor can select a verbatim excerpt from a limited set of supported matches. It cannot rewrite a verdict, drop a conflict or sign a report. Candidate excerpts leave the service only when authorized. A provider failure stops that run.
+
+## Verification
+
+```sh
+npm run check
+npx playwright install chromium --only-shell
+npm run test:browser
+```
+
+The first command lints, builds, runs unit and service tests, and evaluates ten labelled synthetic narratives against the pinned model. Browser tests use isolated temporary storage and separate Chromium sessions. They exercise real inference, edits, peer return and sign-off, downloads, PDF rendering, tampering, revocation, reassessment, deletion and mobile layout. Screenshots stay in the ignored test-results directory. No customer data is included.
