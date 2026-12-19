@@ -12,7 +12,7 @@ The existing verified live revision is `932a57ecdd8e782718304ff9bfcc02f004d324d5
 
 ## Validation
 
-`npm run check` passed on the final implementation: lint, production build, all 230 Node tests, the 39-label legacy evaluation and the 333-label development evaluation. `npm run test:browser` passed all 107 browser tests in headless isolated contexts. The checks include:
+`npm run check` passed after the workflow corrections: lint, production build, all 301 Node tests, the 39-label legacy evaluation and the 333-label development evaluation. `npm run test:browser` passed all 108 browser tests in headless isolated contexts. The final DemoShop lifecycle also passed on Chromium, Firefox and WebKit, with three additional consecutive Firefox passes. The checks include:
 
 - Owner/member/guest API boundaries; exact confirmed Google recipient binding; expiry, replacement, revocation and single-use invitation consumption.
 - Concurrent conditional directory updates and callback claims; rollback of staged sessions and OAuth challenges after storage failures; old sessions remaining invalid after reapproval.
@@ -21,8 +21,11 @@ The existing verified live revision is `932a57ecdd8e782718304ff9bfcc02f004d324d5
 - Complete restricted workflow using the official SDK with an isolated local provider: owner invitation, invited lead onboarding, real built-in inference over public evidence, citation decisions, separate approved Google peer, signing, JSON/PDF downloads, and private owner cohort totals.
 - Real report-reader admission, mobile/keyboard checks, stale/ambiguous owner writes, CSV formula neutralization, retained/current-state aggregate semantics and bounded partial coverage.
 - Existing evidence, review, recovery, public verification, draft, export and inference regressions.
+- The exact fictional DemoShop case: versioned test evidence and qualified counts, pending approval without invented refusal, unresolved placeholder statuses, and preservation of failed tests beside pending results. The full browser lifecycle covers saved edits/exclusions, peer return/resubmission/signing, PDF/JSON verification, sharing/revocation, aggregate deduplication and deletion.
 
 Two independent reviews identified owner-state preservation and OAuth retry context loss. Both were fixed and covered by regressions. A final focused review of those changes found no blocking issue. Local provider tests verify application integration; they do not substitute for checking the new hosted revision after publication. Real Google sign-in on the prior live Google-only release was already verified.
+
+A subsequent manual DemoShop trial exposed interpretation defects despite those earlier passing suites. The engine fixes and 71 real-model context regressions are described in [evaluation notes](evaluation.md#demoshop-workflow-regression-19-december-2026). Independent review also identified grouping, foreign-version, provisional-decision, Markdown-placeholder and zero-pass edge cases; these were corrected and included in the final checks. No new environment variable, database migration, provider setting or model download is required for this correction.
 
 ## Hosted acceptance after READY
 
@@ -31,6 +34,7 @@ Two independent reviews identified owner-state preservation and OAuth retry cont
 3. Confirm the bootstrap account sees **Owner**, can load the directory, and retains its private account workspace after reload. Confirm no email control or recovery-key access appears in production.
 4. Create a short-lived admission invitation for that same authorized account with destination Getting started. Check the scrubbed welcome route, accept as the signed-in recipient, and verify accepted status and rejection on reuse. Create and revoke a second short-lived invitation to verify hosted conditional management writes. These self-acceptance checks test hosting without inventing another Google identity or sending mail.
 5. Open Pilot aggregates and export CSV. Confirm correct retained/current-state scope and no evidence, document titles, participant emails, tokens or fabricated currency costs in the aggregate payload/export. Do not publish the owner's actual measurements.
+   Run the fictional DemoShop notes from `test/demoshop-journey.spec.js` with Standard review and external processing off. Expect six topics, three supported, the versioned 12-test citation, pending approval and an unresolved open-work finding. Remove this hosted test review afterward. Do not reanalyze or sign existing user reviews as part of publication.
 6. Sign out the test app session and close only the QA tabs created for this test. Preserve shared identities and existing records. Accepted/revoked test invitation audit entries are intentionally retained; do not delete the access directory to erase them.
 7. Record exact READY SHA and hosted outcomes in the coordinated release report. A successful deployment alone is not a completed hosted acceptance run.
 

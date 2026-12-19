@@ -53,6 +53,16 @@ A separate built-in replay of all 131 records at that revision matched 625 of 63
 
 ## Browser evidence tests
 
+### DemoShop workflow regression, 19 December 2026
+
+A manual trial with short fictional DemoShop release notes exposed three errors that the earlier suites did not catch: missing approval was described as a refusal, a versioned test heading was separated from its results, and the standalone word “Pending” counted as supported open work. The built-in analysis completed in 328 ms; the defects concerned interpretation, not an unfinished model run.
+
+The corrected reader preserves a test heading and its first adjacent result as an exact contiguous citation, including the version and qualified test counts. Other outcomes remain separate so that a pending test cannot hide a failed one. It distinguishes pending or absent approval from an explicit refusal or withdrawal, and leaves placeholder work statuses unresolved. Section, document, revision and citation-length boundaries remain enforced. These fixes are covered by real-model [context regressions](../test/evidence-context.test.js).
+
+The [DemoShop browser workflow](../test/demoshop-journey.spec.js) starts with the same fictional notes and checks the meaning of the findings before permitting review completion. It then exercises owner admission, saved decisions, peer feedback and resubmission, independent signing, PDF/JSON export, verification, private sharing and revocation, aggregate deduplication, deletion and access isolation. It uses real built-in inference and isolated storage; Google exchanges use a local provider fixture with the official SDK. It does not contact hosted Auth or establish new live Google acceptance. The final workflow passed on Chromium, Firefox and WebKit; reproduce it with `npx playwright test test/demoshop-journey.spec.js --browser=all --workers=1`.
+
+These are regression results on a known synthetic case, not a new accuracy benchmark. Existing saved drafts retain their findings until a lead explicitly rechecks them. Rechecking preserves decisions only for unchanged findings; signed reports stay immutable.
+
 Run `npm run build` first. With Playwright browsers installed, use `npx playwright test test/evidence.spec.js --browser=all --workers=3`. The default browser suite includes these tests on Chromium.
 
 [The cases](../test/evidence-cases.js) exercise pasted notes and TXT, Markdown, JSON and CSV uploads. The [browser tests](../test/evidence.spec.js) use the real local model and read the displayed statuses and quotes. Twenty Standard and three Light reviews cover 129 labelled decisions. The final case checks that a submission containing only instructions leaves the text editable and creates no history entry. Each browser uses isolated temporary storage with external processing disabled.
