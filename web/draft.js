@@ -23,20 +23,32 @@ export function draftSync(notify) {
   function flush() {
     clearTimeout(timer)
     const run = async () => {
-      if (latest === undefined) {
-        if (failed) throw failed
-        return
-      }
+      if (latest === undefined) return
       const draft = latest
       latest = undefined
       try {
+        if (failed) {
+          const remote = await call('getDraft')
+          // A lost response may have left the requested state on the server.
+          if (fingerprint(remote.draft) === fingerprint(draft)) {
+            version = remote.version
+            failed = null
+            if (latest === undefined) notify(draft ? 'Draft saved' : '')
+            return
+          }
+          if (remote.version !== version)
+            throw Error('This draft changed in another tab. Reload to see the latest copy.')
+        }
         const result = await call('saveDraft', { draft, version })
         version = result.version
         failed = null
         if (latest === undefined) notify(draft ? 'Draft saved' : '')
       } catch (error) {
         failed = error
-        if (latest === undefined) notify('Draft not synced. ' + error.message, true)
+        if (latest === undefined) {
+          latest = draft
+          notify('Draft not synced. ' + error.message, true)
+        }
         throw error
       }
     }

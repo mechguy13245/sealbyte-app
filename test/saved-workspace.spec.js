@@ -94,7 +94,8 @@ test('a concurrent edit never overwrites the saved draft and clear survives relo
   await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
   await notes(other).fill(vote)
   await expect(other.getByText(/draft changed in another tab/i)).toBeVisible()
-  await other.reload()
+  other.once('dialog', (d) => d.accept())
+  await btn(other, 'Load saved copy').click()
   await expect(notes(other)).toHaveValue(subject + '\n' + vote)
   await btn(other, 'Clear draft').click()
   await btn(other.getByRole('dialog'), 'Clear draft').click()
@@ -104,4 +105,59 @@ test('a concurrent edit never overwrites the saved draft and clear survives relo
   await btn(other, 'My workspace').click()
   const scan = await new AxeBuilder({ page: other }).include('dialog').analyze()
   expect(scan.violations.map((v) => v.id)).toEqual([])
+})
+
+test('recover a lost save response, then explicitly discard an offline edit on sign-out', async ({
+  page,
+}) => {
+  await enable(page)
+  let offline = false,
+    attempted = false
+  await page.route('**/api/work', async (route) => {
+    if (route.request().postDataJSON()?.action !== 'saveDraft') return route.continue()
+    if (offline) return route.abort()
+    if (attempted) return route.continue()
+    attempted = true
+    await route.fetch()
+    return route.abort()
+  })
+  await notes(page).fill(subject + '\n' + vote)
+  await btn(page, 'Retry save').click()
+  await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(notes(page)).toHaveValue(subject + '\n' + vote)
+  offline = true
+  await notes(page).fill(subject)
+  await expect(btn(page, 'Retry save')).toBeVisible()
+  await btn(page, 'My workspace').click()
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await btn(page, 'Sign out').click()
+  await expect(btn(page, 'Sign out')).toBeEnabled()
+  await expect(notes(page)).toHaveValue(subject)
+  page.once('dialog', (dialog) => dialog.accept())
+  await btn(page, 'Sign out').click()
+  await expect(btn(page, 'Private session')).toBeVisible()
+  await expect(notes(page)).toHaveValue('')
+})
+
+test('the user can cancel sign-out before a reviewer edit is discarded', async ({ page }) => {
+  await enable(page)
+  await btn(page, 'Run AI review').click()
+  await expect(btn(page, 'Edit').first()).toBeVisible({ timeout: 20000 })
+  await btn(page, 'Edit').first().click()
+  await page.getByRole('textbox', { name: /Edited observation/ }).fill(subject)
+  await btn(page, 'My workspace').click()
+  let exits = 0
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.postDataJSON()?.action === 'signOut') exits++
+  })
+  page.once('dialog', (d) => d.dismiss())
+  await btn(page, 'Sign out').click()
+  await expect(btn(page, 'Sign out')).toBeEnabled()
+  expect(exits).toBe(0)
+  page.once('dialog', (d) => d.accept())
+  await btn(page, 'Sign out').click()
+  await expect(btn(page, 'Private session')).toBeVisible()
+  expect(exits).toBe(1)
+  await expect(notes(page)).toHaveValue('')
 })

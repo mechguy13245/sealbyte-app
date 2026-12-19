@@ -196,8 +196,8 @@ export function Recheck({ item, adding, record, busy, error, mutate, dismiss }) 
         )}
         <div className="notice">
           {adding
-            ? 'Your peer can see the full source. Rechecking clears this decision and any others affected by the new evidence.'
-            : 'SealByte will check the current evidence again. This finding and any other changed findings will need a new decision.'}
+            ? 'Your peer can see the full source. SealByte rechecks every topic across all sources. This finding and any changed findings need a new decision.'
+            : 'SealByte rechecks every topic across all sources. This finding and any other changed findings will need a new decision.'}
         </div>
         {record.allowExternal ? (
           <label className="consent">
@@ -212,7 +212,7 @@ export function Recheck({ item, adding, record, busy, error, mutate, dismiss }) 
             <span>
               <strong>{modelMode(record)}</strong>I authorize sharing{' '}
               {record.reasoning
-                ? 'up to 18 candidate excerpts for review and critique'
+                ? 'up to 18 excerpts, preliminary findings and citation references across all topics for review and critique'
                 : 'candidate excerpts'}{' '}
               with {record.editor || 'the same external model'}
               {record.gateway === 'Mastra' && ' via Mastra Gateway'} for this recheck. I confirm this

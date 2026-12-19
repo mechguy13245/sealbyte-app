@@ -3,11 +3,6 @@ import { KeyRound, LogOut } from 'lucide-react'
 import { call } from './api.js'
 import { Button, localDate, Problem, SessionInfo, useTask } from './kit.jsx'
 
-function restart(route = 'new') {
-  window.history.replaceState(null, '', '/#' + route)
-  window.location.reload()
-}
-
 // A callback code belongs only to this window and is consumed once, off the URL.
 export function callback() {
   const method = { '/auth/callback': 'google', '/auth/confirm': 'email' }[location.pathname]
@@ -17,7 +12,7 @@ export function callback() {
   return { method, code }
 }
 
-export default function Account({ session, close, currentDraft, sync }) {
+export default function Account({ session, close, currentDraft, sync, hasUnsavedWork }) {
   const { busy, error, task } = useTask()
   const [mode, setMode] = useState('')
   const [email, setEmail] = useState('')
@@ -26,23 +21,28 @@ export default function Account({ session, close, currentDraft, sync }) {
   const saved = session?.profile
   const methods = session?.methods || []
   const generated = mode === 'generated'
+  function restart(route = 'new') {
+    sync.departing = true
+    document.getElementById('root').hidden = true
+    window.history.replaceState(null, '', '/#' + route)
+    window.location.reload()
+  }
+  function confirmSwitch(discardDraft = false) {
+    return (
+      !(hasUnsavedWork() || (discardDraft && currentDraft)) ||
+      window.confirm('Changing workspaces will discard unfinished edits in this tab. Continue?')
+    )
+  }
   async function createKey() {
+    if (!confirmSwitch()) return
     if (saved && !window.confirm('Replace the recovery key and sign out other devices?')) return
     if (saved) await sync.flush()
     const { key } = await call('makeKey', !saved && currentDraft ? { draft: currentDraft } : {})
     setKey(key)
     setMode('generated')
-    if (!saved && currentDraft) {
-      await call('list', { history: false })
-      await call('saveDraft', { draft: currentDraft, version: null })
-    }
   }
   async function restore() {
-    if (
-      currentDraft &&
-      !window.confirm('Switch workspaces and discard the unfinished notes in this tab?')
-    )
-      return
+    if (!confirmSwitch(true)) return
     if (mode === 'key') {
       await call('restoreKey', { key: key.trim() })
       restart('history')
@@ -113,7 +113,17 @@ export default function Account({ session, close, currentDraft, sync }) {
                 disabled={!!busy}
                 onClick={() =>
                   task('exit', async () => {
-                    await sync.flush()
+                    if (!confirmSwitch()) return
+                    try {
+                      await sync.flush()
+                    } catch {
+                      if (
+                        !window.confirm(
+                          'This draft has unsaved changes. Discard this tab’s changes and sign out?',
+                        )
+                      )
+                        return
+                    }
                     await call('signOut')
                     restart()
                   })
@@ -205,12 +215,9 @@ export default function Account({ session, close, currentDraft, sync }) {
                       disabled={!!busy}
                       onClick={() =>
                         task('google', async () => {
-                          if (
-                            currentDraft &&
-                            !window.confirm('Sign in and discard unfinished notes in this tab?')
-                          )
-                            return
+                          if (!confirmSwitch(true)) return
                           const { url } = await call('authStart', { method: 'google' })
+                          sync.departing = true
                           window.location.assign(url)
                         })
                       }

@@ -59,6 +59,12 @@ function Header({ route, session, drafts, sync }) {
             session={session}
             close={() => setShowInfo(false)}
             currentDraft={drafts.current.get('new')?.current?.draft}
+            hasUnsavedWork={() =>
+              unsavedReview() ||
+              [...drafts.current].some(
+                ([route, ref]) => route.startsWith('reassess/') && ref.current?.draft,
+              )
+            }
             sync={sync}
           />
         )}
@@ -306,7 +312,7 @@ function App() {
   if (isIntake && !drafts.current.has(page.hash)) drafts.current.set(page.hash, { current: null })
   useEffect(() => {
     const beforeUnload = (event) => {
-      if (!unsavedReview() && !document.querySelector('[data-sync-pending]')) return
+      if (sync.departing || (!unsavedReview() && !document.querySelector('[data-sync-pending]'))) return
       event.preventDefault()
       event.returnValue = true
     }
@@ -360,9 +366,31 @@ function App() {
           <div
             className={'sync-status' + (notice.failed ? ' failed' : '')}
             role="status"
-            data-sync-pending={notice.text === 'Saving draft…' || undefined}
+            data-sync-pending={notice.text === 'Saving draft…' || notice.failed || undefined}
           >
             {notice.text}
+            {notice.failed && (
+              <div className="account-actions">
+                <Button variant="secondary" onClick={() => sync.flush().catch(() => {})}>
+                  Retry save
+                </Button>
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        'Discard unsaved draft changes in this tab and load the saved copy?',
+                      )
+                    )
+                      return
+                    sync.departing = true
+                    window.location.reload()
+                  }}
+                >
+                  Load saved copy
+                </Button>
+              </div>
+            )}
           </div>
         )}
         <Screen

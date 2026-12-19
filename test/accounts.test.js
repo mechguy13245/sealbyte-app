@@ -349,3 +349,28 @@ test('a full review quota still allows recovery and does not grant another infer
   await next.post('restoreKey', { key }, 429)
   await other.post('signOut')
 })
+
+test('restoring a near-expiry key uses its actual deadline and promotion includes the draft', async (t) => {
+  const { browser, database, record } = await setup(t)
+  const guest = browser()
+  await guest.post('list')
+  await guest.post(
+    'makeKey',
+    { draft: { ...draft, docs: [{ name: '', text: vote.text.repeat(700) }] } },
+    400,
+  )
+  assert.equal((await guest.post('list')).profile, null)
+  const { key } = await guest.post('makeKey', {
+    draft: { ...draft, allowExternal: true, reasoning: true },
+  })
+  await guest.post('list')
+  assert.deepEqual((await guest.post('getDraft')).draft, draft)
+  const path = await record('backup')
+  const row = await database.read(path)
+  const expiresAt = new Date(Date.now() + 86400000).toISOString()
+  await database.write(path, { ...row.value, expiresAt }, row.etag)
+  const other = await keySession(browser, key)
+  assert.equal((await other.post('list')).profile.expiresAt, expiresAt)
+  assert.equal((await guest.post('list')).profile.expiresAt, expiresAt)
+  assert.deepEqual((await other.post('getDraft')).draft, draft)
+})
