@@ -18,6 +18,14 @@ Run `npm run build` first. With Playwright browsers installed, use `npx playwrig
 
 [The cases](../test/evidence-cases.js) exercise pasted notes and TXT, Markdown, JSON and CSV uploads. The [browser tests](../test/evidence.spec.js) use the real local model and read the displayed statuses and quotes. Twenty Standard and three Light reviews cover 129 labelled decisions. The final case checks that a submission containing only instructions leaves the text editable and creates no history entry. Each browser uses isolated temporary storage with external processing disabled.
 
+## Testing with original public records
+
+After installing the model, run `node --test test/public-records.test.js test/test-summary.test.js`. The [release excerpts](../test/public-records.test.js) link each sentence to its original publication. The [GCC summaries](../test/test-summary.test.js) preserve tabs, blank lines and exact counts. These examples check particular interpretations. Repeated success on material used for development cannot estimate production accuracy.
+
+For a longer evaluation, choose public or authorized records and label each topic before submitting the text. Keep an immutable copy with its URL, collection date and revision. Compare each draft and its citation against the original document. Report new results separately from examples used for fixes. A matching status can still conceal a wrong explanation or a quotation from an unrelated passage.
+
+The structured reader handles complete single-suite DejaGNU summary blocks up to 350 characters. It requires explicit counts for expected passes and unexpected failures. Other counts remain visible in the quote. A successful suite does not establish release approval or coverage of another suite. For long reports, select the exact heading and contiguous counters along with the build identification.
+
 ## Reading the output
 
 Light review considers release identity, validation, and approval. Standard adds review scope, changes, and outstanding work. The engine ranks passages against two natural-language questions or descriptions per topic. It combines cosine similarity with explicit release identifiers and topic cues. Rules check for denials, provisional language, conflicting outcomes, and separate test suites. A supported observation describes what an entry reports. A gap calls for additional evidence or a disposition. A conflict preserves both excerpts for reconciliation.
