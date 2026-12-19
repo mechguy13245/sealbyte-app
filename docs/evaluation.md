@@ -12,6 +12,12 @@ The evaluation uses the pinned local MiniLM model. The ten synthetic release nar
 
 The initial local run of MiniLM-L6-v2 at revision `751bff3` matched 39 of 39 labels with 31 of 31 exact quotations. These examples serve as regression checks. They do not estimate accuracy on a customer population, independently establish that the documents are true, or measure software security. The test suite separately checks consent and the external editor's response contract with controlled responses. The evaluation script does not call an external provider.
 
+## Browser evidence tests
+
+Run `npm run build` first. With Playwright browsers installed, use `npx playwright test test/evidence.spec.js --browser=all --workers=3`. The default browser suite includes these tests on Chromium.
+
+[The cases](../test/evidence-cases.js) exercise pasted notes and TXT, Markdown, JSON and CSV uploads. The [browser tests](../test/evidence.spec.js) use the real local model and read the displayed statuses and quotes. Twenty Standard and three Light reviews cover 129 labelled decisions. The final case checks that a submission containing only instructions leaves the text editable and creates no history entry. Each browser uses isolated temporary storage with external processing disabled.
+
 ## Reading the output
 
 Light review considers release identity, validation, and approval. Standard adds review scope, changes, and outstanding work. The engine ranks passages against two natural-language questions or descriptions per topic. It combines cosine similarity with explicit release identifiers and topic cues. Rules check for denials, provisional language, conflicting outcomes, and separate test suites. A supported observation describes what an entry reports. A gap calls for additional evidence or a disposition. A conflict preserves both excerpts for reconciliation.
