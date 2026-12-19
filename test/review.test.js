@@ -282,6 +282,25 @@ test('peer feedback forces a fresh submission, preserves requester identity and 
   denied(r, 409, 'decide', { observationId: 'approval', verdict: 'accept' })
 })
 
+test('only reviewers see the latest feedback and up to 20 previous requests', () => {
+  const r = bound()
+  const messages = Array.from({ length: 23 }, (_, i) => 'Private request ' + (i + 1))
+  for (const feedback of messages) {
+    act(r, 'return', { ...returnArgs, feedback }, peer)
+    act(r, 'submit', { name })
+  }
+  act(r, 'sign', { name: returnArgs.name }, peer)
+  for (const actor of [lead, peer]) {
+    const record = view(r, actor)
+    assert.equal(record.feedback, messages.at(-1))
+    assert.deepEqual(record.previousFeedback, messages.slice(2, -1))
+    assert.equal(record.omittedFeedback, 2)
+    record.previousFeedback.pop()
+  }
+  const { token } = act(r, 'share')
+  assert.doesNotMatch(JSON.stringify(sharedView(r, token, now)), /Private request|feedback/i)
+})
+
 test('a shared report contains only the final statements and their cited excerpts', () => {
   const r = sealed()
   const { token } = act(r, 'share')

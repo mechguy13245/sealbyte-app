@@ -128,7 +128,7 @@ function Invitation({ id, token, onJoined }) {
   )
 }
 
-function Screen({ hash, openRecord, entry }) {
+function Screen({ hash, openRecord, entry, draftRef }) {
   const [route, id, token] = hash.split('/')
   const { task, busy, error } = useTask()
   // Create and join already ran in this session. Begin analysis without reloading history.
@@ -167,9 +167,10 @@ function Screen({ hash, openRecord, entry }) {
     case 'reassess':
       return (
         <Intake
+          draftRef={draftRef}
           session={loaded.session}
           previous={loaded.previous}
-          onCreated={(record) => openRecord(record, true)}
+          onCreated={(record) => openRecord(record, record.status === 'queued')}
         />
       )
     case 'review':
@@ -205,29 +206,57 @@ function currentHash() {
   const saved = window.history.state?.privateRoute
   return saved?.startsWith(route + '/') ? saved : hash
 }
+function unsavedReview() {
+  const fields = document.querySelectorAll('form[data-private-form] :is(input, textarea)')
+  return Array.from(fields).some((field) => field.value !== field.defaultValue)
+}
+
 function App() {
   const [page, setPage] = useState(() => ({ hash: currentHash() }))
+  const active = useRef(page)
   const target = useRef(null)
+  // The current tab can retain unfinished intake across hash navigation.
+  // Do not put evidence or permission to share it in browser storage.
+  const drafts = useRef(new Map())
+  const isIntake = page.hash === 'new' || page.hash.startsWith('reassess/')
+  if (isIntake && !drafts.current.has(page.hash)) drafts.current.set(page.hash, { current: null })
   useEffect(() => {
+    const beforeUnload = (event) => {
+      if (!unsavedReview()) return
+      event.preventDefault()
+      event.returnValue = true
+    }
     const update = () => {
       const hash = currentHash()
+      const previous = active.current
+      if (previous.hash === hash) return
+      if (
+        previous.hash.startsWith('review/') &&
+        unsavedReview() &&
+        !window.confirm('Leave this review and discard unsaved changes?')
+      ) {
+        window.history.replaceState(null, '', '#' + previous.hash)
+        return
+      }
       const entry = target.current
       target.current = null
-      setPage((previous) =>
-        previous.hash === hash
-          ? previous
-          : { hash, entry: hash === 'review/' + entry?.record.id ? entry : null },
-      )
+      active.current = { hash, entry: hash === 'review/' + entry?.record.id ? entry : null }
+      setPage(active.current)
     }
+    window.addEventListener('beforeunload', beforeUnload)
     window.addEventListener('hashchange', update)
     // Two different private links can share the same sanitized URL.
     window.addEventListener('popstate', update)
     return () => {
+      window.removeEventListener('beforeunload', beforeUnload)
       window.removeEventListener('hashchange', update)
       window.removeEventListener('popstate', update)
     }
   }, [])
   function openRecord(record, autoRun) {
+    // Creation or joining may finish after the user opened a different screen,
+    // even another intake form at the same address.
+    if (active.current !== page) return
     target.current = { record, autoRun }
     // Neither the consumed invitation nor an already submitted form should be revisited.
     window.location.replace('#review/' + record.id)
@@ -236,7 +265,12 @@ function App() {
     <>
       <Header route={page.hash.split('/')[0]} />
       <main className="wrap" id="main" tabIndex={-1}>
-        <Screen key={page.hash} {...page} openRecord={openRecord} />
+        <Screen
+          key={page.hash}
+          {...page}
+          draftRef={drafts.current.get(page.hash)}
+          openRecord={openRecord}
+        />
       </main>
     </>
   )

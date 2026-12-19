@@ -142,6 +142,7 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
     const edit = action === 'edit'
     return (
       <form
+        data-private-form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
@@ -156,6 +157,7 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
             name="replacement"
             required
             autoFocus
+            readOnly={!!busy}
             rows={4}
             maxLength={4000}
             defaultValue={edit ? decision?.text || item.draft : decision?.reason}
@@ -180,7 +182,7 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
   return (
     <div className="row decisions">
       <Button icon={Check} onClick={() => save('accept')} disabled={!!busy}>
-        Accept
+        {decision?.verdict === 'edit' ? 'Restore AI draft' : 'Accept'}
       </Button>
       <Button variant="secondary" icon={Pencil} onClick={() => setAction('edit')} disabled={!!busy}>
         Edit
@@ -189,7 +191,7 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
         Exclude
       </Button>
       {decision && (
-        <Button variant="text" onClick={() => setAction('')}>
+        <Button variant="text" onClick={() => setAction('')} disabled={!!busy}>
           Cancel
         </Button>
       )}
@@ -221,9 +223,11 @@ function Observation({ item, number, record, editable, mutate, busy, open, actio
         {decision?.text || item.draft}
       </p>
       {decision?.verdict === 'edit' && (
-        <details>
+        <details open={action === 'choose'}>
           <summary>Original AI draft</summary>
-          <p className="statement">{item.draft}</p>
+          <p className="statement" dir="auto">
+            {item.draft}
+          </p>
         </details>
       )}
       {decision?.reason && (
@@ -272,7 +276,39 @@ function Progress({ count, total }) {
   )
 }
 
-function Name({ name, role }) {
+function Feedback({ record }) {
+  const earlier = record.previousFeedback
+  const omitted = record.omittedFeedback ?? 0
+  return (
+    <div className="notice anchored">
+      <div>
+        <strong>Feedback from {record.peerName}</strong>
+        <p className="statement" dir="auto">
+          {record.feedback}
+        </p>
+        {earlier?.length > 0 && (
+          <details>
+            <summary>Earlier feedback ({earlier.length})</summary>
+            {omitted > 0 && (
+              <p className="fine">
+                {omitted === 1 ? 'One older request was' : omitted + ' older requests were'} omitted.
+              </p>
+            )}
+            <ol start={omitted + 1}>
+              {earlier.map((message, index) => (
+                <li key={index} className="statement" dir="auto">
+                  {message}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Name({ name, role, busy }) {
   return (
     <label className="field">
       {role} reviewer
@@ -281,7 +317,7 @@ function Name({ name, role }) {
         name="name"
         key={name}
         defaultValue={name}
-        readOnly={!!name}
+        readOnly={!!name || !!busy}
         onKeyDown={(event) => {
           // Finishing a name must not implicitly freeze or sign the report.
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -353,7 +389,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
       </div>
     )
   return (
-    <form className="panel pane stack" onSubmit={submit}>
+    <form data-private-form className="panel pane stack" onSubmit={submit}>
       <h2>{lead ? 'Lead review' : 'Peer review'}</h2>
       {lead && <Progress count={decisions.length} total={total} />}
       {!lead && (
@@ -374,7 +410,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
           Save or cancel open decisions before submitting.
         </p>
       )}
-      <Name role={lead ? 'Lead' : 'Peer'} name={lead ? record.leadName : record.peerName} />
+      <Name role={lead ? 'Lead' : 'Peer'} name={lead ? record.leadName : record.peerName} busy={busy} />
       {lead ? (
         <>
           <Button
@@ -395,7 +431,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
         <>
           <label className="field">
             Feedback
-            <textarea name="feedback" rows={5} autoFocus required maxLength={4000} />
+            <textarea name="feedback" rows={5} autoFocus required readOnly={!!busy} maxLength={4000} />
           </label>
           <Button type="submit" disabled={!!busy} loading={busy === 'return'}>
             Send feedback
@@ -536,6 +572,7 @@ function Inference({ record, busy, retry }) {
 }
 
 export default function Review({ id, entry }) {
+  const workspace = useRef(null)
   const [record, setRecord] = useState(entry?.record)
   const [link, setLink] = useState(null)
   const [actions, setActions] = useState({})
@@ -588,6 +625,9 @@ export default function Review({ id, entry }) {
     return task(action, async () => {
       const result = await request(action, { version: record.version, ...payload })
       if (action === 'remove') {
+        // Deletion already confirmed discarding these fields. Ignore a late response after leaving.
+        if (!workspace.current) return
+        for (const form of workspace.current.querySelectorAll('form[data-private-form]')) form.reset()
         window.location.replace('#history')
         return true
       }
@@ -666,15 +706,8 @@ export default function Review({ id, entry }) {
         </div>
       </div>
       {!remove && <Problem message={error} />}
-      {record.feedback && !signed && (
-        <div className="notice anchored statement">
-          <div>
-            <strong>Feedback from {record.peerName}</strong>
-            <p>{record.feedback}</p>
-          </div>
-        </div>
-      )}
-      <div className="layout workspace">
+      {record.feedback && !signed && <Feedback record={record} />}
+      <div ref={workspace} className="layout workspace">
         <div className="stack">
           {signed ? (
             <Report report={record.report} signed={record.signed} />
@@ -694,7 +727,7 @@ export default function Review({ id, entry }) {
             <details className="tools panel pane">
               <summary>Private review history</summary>
               <div className="stack">
-                {record.feedback && <p className="statement">Peer feedback · {record.feedback}</p>}
+                {record.feedback && <Feedback record={record} />}
                 {observations}
               </div>
             </details>

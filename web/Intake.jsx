@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   Check,
@@ -19,6 +19,16 @@ import { Button, Modal, Problem, Signal, dialogTrigger, useTask } from './kit.js
 const limits = { count: 8, length: 32000 }
 const formats = ['.txt', '.md', '.csv', '.json']
 const chars = (n) => n.toLocaleString('en-US')
+
+// Match the plain-text rules at intake while the original input is still editable.
+const plain = (value) => value.isWellFormed() && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)
+
+function automaticName(docs) {
+  const used = new Set(docs.map((doc) => doc.name.trim().toLowerCase()))
+  let number = 1
+  while (used.has('notes ' + number)) number++
+  return 'Notes ' + number
+}
 
 function How({ close }) {
   return (
@@ -61,7 +71,7 @@ function How({ close }) {
   )
 }
 
-function Depth({ mode, setMode }) {
+function Depth({ mode, setMode, disabled }) {
   return (
     <fieldset className="depth">
       <legend>Review depth</legend>
@@ -74,6 +84,7 @@ function Depth({ mode, setMode }) {
             type="radio"
             name="mode"
             value={id}
+            disabled={disabled}
             checked={mode === id}
             onChange={() => setMode(id)}
           />
@@ -99,19 +110,13 @@ function edit(doc, update) {
     <div className="stack">
       <label className="field">
         Source name
-        <input
-          required
-          value={doc.name}
-          maxLength={100}
-          onChange={(e) => update({ ...doc, name: e.target.value })}
-        />
+        <input required value={doc.name} onChange={(e) => update({ ...doc, name: e.target.value })} />
       </label>
       <label className="field">
         Document text
         <textarea
           required
           rows={10}
-          maxLength={limits.length}
           value={doc.text}
           onChange={(e) => update({ ...doc, text: e.target.value })}
         />
@@ -120,11 +125,23 @@ function edit(doc, update) {
   )
 }
 
-export default function Intake({ session, previous, onCreated }) {
-  const [docs, setDocs] = useState([])
-  const [text, setText] = useState('')
-  const [name, setName] = useState('')
-  const [mode, setMode] = useState('standard')
+export default function Intake({ session, previous, onCreated, draftRef }) {
+  const [draft, setDraft] = useState(() => ({
+    title: previous?.title || '',
+    revision: '',
+    docs: [],
+    text: '',
+    name: '',
+    mode: 'standard',
+    ...draftRef?.current?.draft,
+  }))
+  const { docs, text, name, mode } = draft
+  const update = (changes) => setDraft((current) => ({ ...current, ...changes }))
+  // Keep retry information across a trip to History. Consent is always fresh.
+  const submission = useRef(draftRef?.current?.submission?.current ?? null)
+  useLayoutEffect(() => {
+    if (draftRef) draftRef.current = { draft, submission }
+  }, [draftRef, draft])
   const [modal, setModal] = useState(null)
   const [editing, setEditing] = useState(null)
   const [drag, setDrag] = useState(false)
@@ -132,14 +149,24 @@ export default function Intake({ session, previous, onCreated }) {
   const mastra = session.gateway === 'Mastra'
   const picker = useRef(null)
   const input = useRef(null)
+  const lastSource = useRef(null)
+  const focusAfterChange = useRef(null)
   const { task, busy, error, setError } = useTask()
+  useLayoutEffect(() => {
+    const target = focusAfterChange.current
+    if (!target || busy) return
+    focusAfterChange.current = null
+    target.current?.focus()
+  }, [docs, busy])
+
+  function withNote(sources) {
+    if (!text.trim()) return sources
+    return [...sources, { name: name.trim() || automaticName(sources), text }]
+  }
+
   const length = docs.reduce((sum, d) => sum + d.text.length, 0) + text.length
-  const count = docs.length + (text.trim() ? 1 : 0)
-  const used = new Set(docs.map((doc) => doc.name.trim().toLowerCase()))
-  let number = 1
-  while (used.has('notes ' + number)) number++
-  const note = { name: name.trim() || 'Notes ' + number, text }
-  const next = text.trim() ? [...docs, note] : docs
+  const next = withNote(docs)
+  const count = next.length
 
   function validate(documents) {
     if (!documents.length) return 'Add release evidence by pasting notes or attaching a document.'
@@ -148,10 +175,13 @@ export default function Intake({ session, previous, onCreated }) {
     if (documents.some((doc) => !doc.text.trim())) return 'Each source must contain some text.'
     if (documents.some((doc) => !doc.name.trim() || doc.name.length > 100))
       return 'Name each source using at most 100 characters.'
+    if (documents.some((doc) => !plain(doc.name))) return 'Remove control characters from source names.'
     if (documents.some((doc) => doc.text.includes('\0')))
       return 'This file contains binary data. Use plain text instead.'
     if (documents.reduce((sum, d) => sum + d.text.length, 0) > limits.length)
       return 'Reduce the evidence to 32,000 characters in total.'
+    const invalid = documents.find((doc) => !plain(doc.text.replace(/[\r\n\t]/g, '')))
+    if (invalid) return 'Remove control characters from ' + invalid.name + '. Use plain text instead.'
     const unique = new Set(documents.map((doc) => doc.name.trim().toLowerCase()))
     if (unique.size !== documents.length) return 'Give every evidence source a distinct name.'
   }
@@ -159,10 +189,8 @@ export default function Intake({ session, previous, onCreated }) {
     const problem = validate(next)
     if (problem) return setError(problem)
     setError('')
-    setDocs(next)
-    setName('')
-    setText('')
-    if (next.length < limits.count) input.current.focus()
+    focusAfterChange.current = next.length === limits.count ? lastSource : input
+    update({ docs: next, name: '', text: '' })
   }
   function addFiles(files) {
     if (!files.length || busy) return
@@ -182,22 +210,27 @@ export default function Intake({ session, previous, onCreated }) {
         }
         incoming.push({ name: file.name, text: content })
       }
-      const problem = validate([...next, ...incoming])
+      const combined = [...docs, ...incoming]
+      const problem = validate(withNote(combined))
       if (problem) throw Error(problem)
-      setDocs([...docs, ...incoming])
+      focusAfterChange.current = lastSource
+      update({ docs: combined })
     })
   }
   function submit(event) {
     event.preventDefault()
-    const fields = new FormData(event.currentTarget)
-    const title = String(fields.get('title')).trim(),
-      revision = String(fields.get('revision')).trim()
+    const title = draft.title.trim()
+    const revision = draft.revision.trim()
     task('create', async () => {
       if (title.length < 2 || revision.length < 3)
         throw Error('Use at least two characters for the title and three for the revision.')
+      if (title.length > 100 || revision.length > 100)
+        throw Error('Use at most 100 characters each for the title and revision.')
+      if (!plain(title) || !plain(revision))
+        throw Error('Remove control characters from the title and revision.')
       const problem = validate(next)
       if (problem) throw Error(problem)
-      const { record } = await call('create', {
+      const payload = {
         title,
         revision,
         mode,
@@ -205,7 +238,14 @@ export default function Intake({ session, previous, onCreated }) {
         allowExternal,
         ...(allowExternal && mastra ? { gateway: session.gateway, editor: session.generator } : {}),
         ...(previous ? { previousId: previous.id } : {}),
-      })
+      }
+      // Retry the same submission if the server saved it but the response was lost.
+      const fingerprint = JSON.stringify(payload)
+      if (submission.current?.fingerprint !== fingerprint)
+        submission.current = { requestId: crypto.randomUUID(), fingerprint }
+      const { record } = await call('create', { ...payload, requestId: submission.current.requestId })
+      // A delayed save must never clear a newer draft opened in this tab.
+      if (draftRef?.current?.draft === draft) draftRef.current = null
       onCreated(record)
     })
   }
@@ -242,8 +282,9 @@ export default function Intake({ session, previous, onCreated }) {
                 <input
                   name="title"
                   placeholder="Project or release name"
-                  defaultValue={previous?.title || ''}
-                  maxLength={100}
+                  value={draft.title}
+                  onChange={(event) => update({ title: event.target.value })}
+                  disabled={!!busy}
                   minLength={2}
                   required
                 />
@@ -253,7 +294,9 @@ export default function Intake({ session, previous, onCreated }) {
                 <input
                   name="revision"
                   placeholder="Commit or version"
-                  maxLength={100}
+                  value={draft.revision}
+                  onChange={(event) => update({ revision: event.target.value })}
+                  disabled={!!busy}
                   minLength={3}
                   required
                   spellCheck="false"
@@ -271,6 +314,7 @@ export default function Intake({ session, previous, onCreated }) {
               <div className="doc" key={i}>
                 <button
                   type="button"
+                  ref={i === docs.length - 1 ? lastSource : null}
                   className="doc-open"
                   disabled={!!busy}
                   {...dialogTrigger(() => {
@@ -289,7 +333,8 @@ export default function Intake({ session, previous, onCreated }) {
                   disabled={!!busy}
                   onClick={() => {
                     setError('')
-                    setDocs(docs.filter((_, j) => j !== i))
+                    focusAfterChange.current = input
+                    update({ docs: docs.filter((_, j) => j !== i) })
                   }}
                 >
                   <X size={17} />
@@ -318,7 +363,8 @@ export default function Intake({ session, previous, onCreated }) {
                   name="notes"
                   rows={6}
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  disabled={!!busy}
+                  onChange={(e) => update({ text: e.target.value })}
                   placeholder="Paste evidence here or drop files…"
                 />
                 {drag && (
@@ -331,10 +377,10 @@ export default function Intake({ session, previous, onCreated }) {
                   <div className="note-name row">
                     <input
                       aria-label="Source name"
-                      maxLength={100}
-                      placeholder={note.name}
+                      placeholder={automaticName(docs)}
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      disabled={!!busy}
+                      onChange={(e) => update({ name: e.target.value })}
                       onKeyDown={(e) => {
                         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
                         e.preventDefault()
@@ -389,7 +435,7 @@ export default function Intake({ session, previous, onCreated }) {
             <span>Runs on SealByte</span>
           </div>
           <div className="pane">
-            <Depth mode={mode} setMode={setMode} />
+            <Depth mode={mode} setMode={(mode) => update({ mode })} disabled={!!busy} />
             {session.generationAvailable && (
               <label className="consent">
                 <input
@@ -433,14 +479,14 @@ export default function Intake({ session, previous, onCreated }) {
         <Editor
           source={editing}
           index={modal}
-          docs={next}
+          docs={docs}
           close={() => setModal(null)}
           save={(value) => {
             setError('')
-            setDocs(docs.map((d, i) => (i === modal ? value : d)))
+            update({ docs: docs.map((d, i) => (i === modal ? value : d)) })
             setModal(null)
           }}
-          validate={validate}
+          validate={(sources) => validate(withNote(sources))}
         />
       )}
     </>

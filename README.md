@@ -25,6 +25,10 @@ Open `http://127.0.0.1:3000`. The development server binds to loopback and serve
 4. The peer can request changes or sign the frozen edition. Once joined, that peer remains bound to the review. Both reviewers should independently confirm identity outside the app. The server signs the report with its issuer key. The names are self-reported.
 5. Download the JSON, print a PDF or issue a read-only link valid for up to 72 hours. Verify the JSON using **Verify report** or the offline instructions. Revocation cannot recall downloaded copies. Reassessment starts with a new revision and fresh evidence and decisions.
 
+Unsubmitted notes, attached text and release details stay in memory when you switch pages inside the same tab. Returning to the form clears external sharing consent. Reloading or closing the tab discards unfinished intake. If a save response is lost, retry the unchanged form in the same tab or check **Review history**. A new submission with different evidence starts a separate review.
+
+The lead and peer can see the latest change request and up to 20 earlier requests. When you reopen a saved edit, **Restore AI draft** explicitly replaces your wording. The signed report omits private feedback and excluded items.
+
 Browser access uses a signed HttpOnly session cookie. Clearing it can permanently remove access. No email recovery or company login is available. The service limits a browser to 30 active reviews and applies a shared hourly limit of 50 creation and inference requests per network address. These limits are suitable for small trials. Use an authenticated entry point, organizational roles, monitored quotas, independent identity verification and a managed key lifecycle before client intake.
 
 ### Offline CLI
