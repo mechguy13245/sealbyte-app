@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BadgeCheck,
   Check,
+  ChevronDown,
   ChevronRight,
   FileText,
+  FilePlus2,
   Link2,
   Link2Off,
   LockKeyhole,
@@ -30,6 +33,9 @@ import {
   useTask,
 } from './kit.jsx'
 import { Excerpt, Kind, Report } from './Report.jsx'
+import ReviewOverview, { goToSection, modelMode } from './ReviewOverview.jsx'
+import { EvidenceRequest, Explanation, Recheck } from './ReviewEvidence.jsx'
+import './review.css'
 
 function Source({ doc, quote, close }) {
   const target = useRef(null)
@@ -69,30 +75,39 @@ function Snapshot({ record, open }) {
         ))}
       </div>
       <dl className="proof">
-        {info && (
+        {info?.model && (
           <div>
             <dt>Evidence model</dt>
             <dd>{info.model}</dd>
           </div>
         )}
-        {info && (
+        {info && Number.isFinite(info.durationMs) && (
           <div>
             <dt>Analysis</dt>
             <dd>
-              {info.passages} passages · {(info.durationMs / 1000).toFixed(2)}s
+              {info.passages} {info.passages === 1 ? 'passage' : 'passages'} ·{' '}
+              {(info.durationMs / 1000).toFixed(2)}s
             </dd>
           </div>
         )}
         {record.allowExternal && (
           <div>
-            <dt>External excerpt selection</dt>
+            <dt>{modelMode(record)}</dt>
             <dd>
               {info?.generated === false
-                ? 'No competing excerpts'
+                ? record.reasoning
+                  ? 'No eligible excerpts'
+                  : 'No competing excerpts'
                 : info?.generated
                   ? 'Used'
                   : 'Authorized'}
             </dd>
+            {record.reasoning && info?.generated && (
+              <dd>
+                {info.excerpts} excerpts sent · {info.reviewed} critiques applied
+                {info.rejected > 0 && ` · ${info.rejected} rejected`}
+              </dd>
+            )}
             {record.editor && (
               <dd>
                 {record.editor}
@@ -101,10 +116,12 @@ function Snapshot({ record, open }) {
             )}
           </div>
         )}
-        <div>
-          <dt>Evidence digest</dt>
-          <dd>{record.digest}</dd>
-        </div>
+        {record.recheckedAt && (
+          <div>
+            <dt>Last recheck</dt>
+            <dd>{localDate(record.recheckedAt)}</dd>
+          </div>
+        )}
         {record.previous && (
           <div>
             <dt>Previous revision</dt>
@@ -124,11 +141,21 @@ function Snapshot({ record, open }) {
           </div>
         )}
       </dl>
+      <details className="review-provenance">
+        <summary>Analysis details and digest</summary>
+        {record.analysis?.summary && <p>{record.analysis.summary}</p>}
+        <dl className="proof">
+          <div>
+            <dt>Evidence digest</dt>
+            <dd>{record.digest}</dd>
+          </div>
+        </dl>
+      </details>
     </section>
   )
 }
 
-function Decision({ decision, item, mutate, busy, action, setAction }) {
+function Decision({ decision, item, mutate, busy, action, setAction, canResolve }) {
   async function save(verdict, value) {
     if (await mutate('decide', { observationId: item.id, verdict, ...value })) setAction('')
   }
@@ -138,8 +165,10 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
         Change decision
       </Button>
     )
-  if (action === 'edit' || action === 'exclude') {
+  if (action === 'edit' || action === 'exclude' || (canResolve && action === 'resolve')) {
     const edit = action === 'edit'
+    const resolve = action === 'resolve'
+    const label = resolve ? 'Resolution note' : edit ? 'Edited observation' : 'Reason for exclusion'
     return (
       <form
         data-private-form
@@ -147,30 +176,44 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
         onSubmit={(e) => {
           e.preventDefault()
           const value = new FormData(e.currentTarget).get('replacement')
-          save(action, edit ? { text: value } : { reason: value })
+          save(action, edit || resolve ? { text: value } : { reason: value })
         }}
       >
+        {resolve && (
+          <p>
+            Explain how the cited evidence resolves this finding. This note will appear in the report
+            with the citation.
+          </p>
+        )}
         <label className="field">
-          {edit ? 'Edited observation' : 'Reason for exclusion'}
+          {label}
           <textarea
-            aria-label={edit ? 'Edited observation' : 'Reason for exclusion'}
+            aria-label={label}
             name="replacement"
             required
             autoFocus
             readOnly={!!busy}
             rows={4}
             maxLength={4000}
-            defaultValue={edit ? decision?.text || item.draft : decision?.reason}
+            defaultValue={
+              edit
+                ? decision?.text || item.draft
+                : resolve
+                  ? decision?.verdict === 'resolve'
+                    ? decision.text
+                    : ''
+                  : decision?.reason
+            }
           />
         </label>
         <div className="row">
           <Button
             type="submit"
-            variant={edit ? 'primary' : 'danger'}
+            variant={edit || resolve ? 'primary' : 'danger'}
             loading={busy === 'decide'}
             disabled={!!busy}
           >
-            {edit ? 'Save edit' : 'Confirm exclusion'}
+            {resolve ? 'Confirm resolution' : edit ? 'Save edit' : 'Confirm exclusion'}
           </Button>
           <Button variant="text" onClick={() => setAction('')} disabled={!!busy}>
             Cancel
@@ -182,7 +225,7 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
   return (
     <div className="row decisions">
       <Button icon={Check} onClick={() => save('accept')} disabled={!!busy}>
-        {decision?.verdict === 'edit' ? 'Restore AI draft' : 'Accept'}
+        {['edit', 'resolve'].includes(decision?.verdict) ? 'Restore AI draft' : 'Accept'}
       </Button>
       <Button variant="secondary" icon={Pencil} onClick={() => setAction('edit')} disabled={!!busy}>
         Edit
@@ -190,6 +233,11 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
       <Button variant="text" icon={X} onClick={() => setAction('exclude')} disabled={!!busy}>
         Exclude
       </Button>
+      {canResolve && (
+        <Button variant="text" icon={BadgeCheck} onClick={() => setAction('resolve')} disabled={!!busy}>
+          Mark as resolved
+        </Button>
+      )}
       {decision && (
         <Button variant="text" onClick={() => setAction('')} disabled={!!busy}>
           Cancel
@@ -199,30 +247,66 @@ function Decision({ decision, item, mutate, busy, action, setAction }) {
   )
 }
 
-function Observation({ item, number, record, editable, mutate, busy, open, action, setAction }) {
+function Observation({
+  item,
+  number,
+  record,
+  editable,
+  mutate,
+  busy,
+  open,
+  action,
+  setAction,
+  recheck,
+  unsaved,
+  receipt,
+}) {
   const decision = record.decisions[item.id]
+  const [explained, setExplained] = useState(false)
+  const canResolve =
+    item.kind === 'supported' &&
+    item.citations.length > 0 &&
+    item.citations.every(
+      ({ source, quote }) =>
+        Number.isInteger(source) && quote?.trim() && record.documents[source]?.text.includes(quote),
+    )
+  const atLimit =
+    record.documents.length >= 8 || record.documents.reduce((n, doc) => n + doc.text.length, 0) >= 32000
   return (
-    <article className="panel pane stack observation">
+    <article
+      className="panel pane stack observation"
+      id={'finding-' + item.id}
+      tabIndex={-1}
+      aria-labelledby={'title-' + item.id}
+    >
       <div className="row between">
         <span className="mono meta">
           {String(number).padStart(2, '0')} / {item.category}
         </span>
         <Kind value={item.kind} />
       </div>
-      <h2>{item.title}</h2>
+      <h2 id={'title-' + item.id}>{item.title}</h2>
+      {receipt && (
+        <p className="notice success" role="status">
+          {receipt}
+        </p>
+      )}
       {decision && (
         <span className={'decision ' + decision.verdict}>
           {
-            { accept: 'Accepted', edit: 'Edited by lead', exclude: 'Excluded from report' }[
-              decision.verdict
-            ]
+            {
+              accept: 'Accepted',
+              edit: 'Edited by lead',
+              exclude: 'Excluded from report',
+              resolve: 'Resolved',
+            }[decision.verdict]
           }
         </span>
       )}
       <p className="statement" dir="auto">
         {decision?.text || item.draft}
       </p>
-      {decision?.verdict === 'edit' && (
+      {['edit', 'resolve'].includes(decision?.verdict) && (
         <details open={action === 'choose'}>
           <summary>Original AI draft</summary>
           <p className="statement" dir="auto">
@@ -238,20 +322,31 @@ function Observation({ item, number, record, editable, mutate, busy, open, actio
           </div>
         </div>
       )}
+      <button
+        type="button"
+        className="review-explain"
+        aria-expanded={explained}
+        onClick={() => setExplained(!explained)}
+      >
+        {explained ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+        Explain this finding
+      </button>
+      {explained && <Explanation item={item} />}
       {item.citations.map(({ source, quote }, i) => {
         const doc = record.documents[source]
+        if (!doc?.text.includes(quote))
+          return (
+            <p className="notice issue" key={i}>
+              This excerpt no longer matches the source. Recheck the finding.
+            </p>
+          )
         return <Excerpt key={i} name={doc.name} quote={quote} onOpen={() => open({ doc, quote })} />
       })}
       {!item.citations.length && <p className="fine">No supporting excerpt was identified.</p>}
-      {item.question && (
-        <div className="prompt">
-          <strong>Follow-up</strong>
-          <p>{item.question}</p>
-        </div>
-      )}
       {editable && (
         <div className="controls">
           <Decision
+            canResolve={canResolve}
             action={action}
             setAction={setAction}
             decision={decision}
@@ -259,6 +354,42 @@ function Observation({ item, number, record, editable, mutate, busy, open, actio
             mutate={mutate}
             busy={busy}
           />
+        </div>
+      )}
+      {item.question && (item.kind !== 'supported' || explained) && (
+        <EvidenceRequest key={item.question} item={item} revision={record.revision} />
+      )}
+      {record.status !== 'signed' && (
+        <div className="review-rechecks row">
+          {editable && (
+            <>
+              <Button
+                variant="text"
+                icon={FilePlus2}
+                disabled={!!busy || unsaved || atLimit}
+                {...dialogTrigger(() => recheck(item, true))}
+              >
+                Add evidence
+              </Button>
+              <Button
+                variant="text"
+                icon={RefreshCw}
+                disabled={!!busy || unsaved}
+                {...dialogTrigger(() => recheck(item, false))}
+              >
+                Recheck this finding
+              </Button>
+            </>
+          )}
+          <button type="button" className="review-return" onClick={() => goToSection('overview')}>
+            <ArrowUp size={14} /> Back to overview
+          </button>
+          {editable && atLimit && (
+            <p className="fine">This review has reached its source or character limit.</p>
+          )}
+          {editable && unsaved && (
+            <p className="fine">Save or cancel open decisions before rechecking evidence.</p>
+          )}
         </div>
       )}
     </article>
@@ -271,7 +402,7 @@ function Progress({ count, total }) {
       <strong>
         {count} of {total} observations reviewed
       </strong>
-      <progress value={count} max={total} aria-label="Observations reviewed" />
+      <progress value={count} max={total || 1} aria-label="Observations reviewed" />
     </div>
   )
 }
@@ -507,6 +638,37 @@ function Sharing({ record, token, busy, mutate }) {
   )
 }
 
+function AnalysisProgress({ record }) {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const start = Date.now()
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000)
+    return () => clearInterval(timer)
+  }, [])
+  return (
+    <div className="stack review-processing">
+      <div className="row between">
+        <Loading>Analyzing evidence…</Loading>
+        <span className="mono meta">{elapsed}s elapsed</span>
+      </div>
+      <progress aria-label="Analyzing evidence" />
+      <p>
+        SealByte compares passages across {record.mode === 'light' ? 'three' : 'six'} topics and checks
+        citations against your sources.{' '}
+        {record.reasoning
+          ? 'The external model will review the evidence and critique the findings.'
+          : record.allowExternal
+            ? 'The external model selects between competing excerpts when needed.'
+            : 'Evidence stays on SealByte.'}
+      </p>
+      <p className="fine">
+        The results will appear here when analysis finishes. You can reopen this review from Review
+        history.
+      </p>
+    </div>
+  )
+}
+
 function Inference({ record, busy, retry }) {
   const [waiting, setWaiting] = useState(false)
   useEffect(() => {
@@ -534,10 +696,7 @@ function Inference({ record, busy, retry }) {
       </div>
       <div className="pane stack">
         {busy === 'run' ? (
-          <>
-            <Loading>Analyzing evidence…</Loading>
-            <p>SealByte is comparing passages and drafting observations. This can take a moment.</p>
-          </>
+          <AnalysisProgress record={record} />
         ) : (
           <>
             <h2>
@@ -557,7 +716,11 @@ function Inference({ record, busy, retry }) {
               </p>
             )}
             <Button icon={RotateCcw} onClick={retry} disabled={!!busy || waiting}>
-              {record.allowExternal ? 'Retry with external selection' : 'Retry analysis'}
+              {record.reasoning
+                ? 'Retry with external review'
+                : record.allowExternal
+                  ? 'Retry with external selection'
+                  : 'Retry analysis'}
             </Button>
             {record.allowExternal && record.status === 'failed' && (
               <a className="btn secondary" href="#new">
@@ -577,6 +740,8 @@ export default function Review({ id, entry }) {
   const [link, setLink] = useState(null)
   const [actions, setActions] = useState({})
   const [source, setSource] = useState(null)
+  const [recheck, setRecheck] = useState(null)
+  const [receipt, setReceipt] = useState(null)
   const [remove, setRemove] = useState(false)
   const { task, busy, error, setError } = useTask()
   async function request(action, payload = {}) {
@@ -586,6 +751,8 @@ export default function Review({ id, entry }) {
       if (e.status === 403 || e.status === 404) {
         setRecord(null)
         setSource(null)
+        setRecheck(null)
+        setReceipt(null)
         setLink(null)
         setActions({})
         setRemove(false)
@@ -595,6 +762,7 @@ export default function Review({ id, entry }) {
   }
   const latest = async () => {
     const { record: fresh } = await request('get')
+    setReceipt(null)
     if (fresh.status !== record?.status) setActions({})
     setRecord(fresh)
     return fresh
@@ -621,6 +789,9 @@ export default function Review({ id, entry }) {
     if (entry?.autoRun) run(entry.record)
     else if (!record) refresh()
   }, [])
+  useEffect(() => {
+    if (receipt) goToSection('finding-' + receipt.id)
+  }, [receipt])
   function mutate(action, payload = {}) {
     return task(action, async () => {
       const result = await request(action, { version: record.version, ...payload })
@@ -633,6 +804,22 @@ export default function Review({ id, entry }) {
       }
       const next = result.record
       setRecord(next)
+      if (action === 'recheck') {
+        const invalidated = Object.keys(record.decisions).filter((id) => !next.decisions[id]).length
+        const message = [
+          payload.document ? 'Evidence added.' : '',
+          'Recheck complete.',
+          invalidated
+            ? invalidated === 1
+              ? 'One decision needs review again.'
+              : invalidated + ' decisions need review again.'
+            : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+        setRecheck(null)
+        setReceipt({ id: payload.observationId, message })
+      } else setReceipt(null)
       if (result.token) setLink({ token: result.token, version: next.version })
       if (next.status !== record.status) {
         const main = document.getElementById('main')
@@ -661,6 +848,7 @@ export default function Review({ id, entry }) {
   }
   const lead = record.role === 'lead'
   const editable = lead && ['review', 'returned'].includes(record.status)
+  const unsaved = Object.values(actions).some(Boolean)
   const signed = record.status === 'signed'
   const token = link?.version === record.version ? link.token : null
   const observations = record.analysis?.observations.map((item, i) => (
@@ -671,6 +859,12 @@ export default function Review({ id, entry }) {
       record={record}
       busy={busy}
       editable={editable}
+      unsaved={unsaved}
+      receipt={receipt?.id === item.id ? receipt.message : ''}
+      recheck={(item, adding) => {
+        setError('')
+        setRecheck({ item, adding })
+      }}
       mutate={mutate}
       open={setSource}
       action={actions[item.id]}
@@ -705,7 +899,7 @@ export default function Review({ id, entry }) {
           </p>
         </div>
       </div>
-      {!remove && <Problem message={error} />}
+      {!remove && !recheck && <Problem message={error} />}
       {record.feedback && !signed && <Feedback record={record} />}
       <div ref={workspace} className="layout workspace">
         <div className="stack">
@@ -713,11 +907,7 @@ export default function Review({ id, entry }) {
             <Report report={record.report} signed={record.signed} />
           ) : record.analysis ? (
             <>
-              <section className="model summary">
-                <Signal />
-                <div className="chip-line">AI analysis</div>
-                <p>{record.analysis.summary}</p>
-              </section>
+              <ReviewOverview record={record} />
               {observations}
             </>
           ) : (
@@ -733,7 +923,7 @@ export default function Review({ id, entry }) {
             </details>
           )}
         </div>
-        <aside className="stack tools">
+        <aside className="stack tools" id="review-approval" tabIndex={-1}>
           {signed
             ? lead && <Sharing record={record} mutate={mutate} token={token} busy={busy} />
             : record.analysis && (
@@ -743,7 +933,7 @@ export default function Review({ id, entry }) {
                   mutate={mutate}
                   busy={busy}
                   invitation={token}
-                  unsaved={Object.values(actions).some(Boolean)}
+                  unsaved={unsaved}
                 />
               )}
           <Snapshot record={record} open={setSource} />
@@ -763,6 +953,19 @@ export default function Review({ id, entry }) {
         </aside>
       </div>
       {source && <Source {...source} close={() => setSource(null)} />}
+      {recheck && editable && (
+        <Recheck
+          {...recheck}
+          record={record}
+          mutate={mutate}
+          busy={busy}
+          error={error}
+          dismiss={() => {
+            setRecheck(null)
+            setError('')
+          }}
+        />
+      )}
       {remove && (
         <Modal
           title="Delete this review?"

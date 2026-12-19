@@ -1,0 +1,658 @@
+[
+  {
+    "id": "hold-arrow-2200-rc1",
+    "title": "[RESULT][VOTE] Release Apache Arrow 22.0.0 - RC1",
+    "revision": "22.0.0 - RC1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/4c95620ssx8987wmcknq1vmg2ovfh1jt",
+    "documents": [
+      {
+        "name": "arrow-2200-rc1-subject.txt",
+        "text": "[RESULT][VOTE] Release Apache Arrow 22.0.0 - RC1"
+      },
+      {
+        "name": "arrow-2200-rc1-message.txt",
+        "text": "The result of the vote was successful with 7 +1 binding votes and no -1\nvotes."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "Seven binding votes carried RC1. The tally supplies no test result."
+  },
+  {
+    "id": "hold-arrow-rust-5700",
+    "title": "[RESULT][VOTE][RUST] Release Apache Arrow Rust 57.0.0 RC1",
+    "revision": "57.0.0 RC1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/6ffkbm88g3mjh1orpnf3kg1pmxl3ocpf",
+    "documents": [
+      {
+        "name": "arrow-rust-5700-subject.txt",
+        "text": "[RESULT][VOTE][RUST] Release Apache Arrow Rust 57.0.0 RC1"
+      },
+      {
+        "name": "arrow-rust-5700-message.txt",
+        "text": "With 6 +1 votes (5 binding) the release is approved."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The tally explicitly approves the Rust candidate. It reports no tests."
+  },
+  {
+    "id": "hold-arrow-2200-rc0",
+    "title": "[VOTE] Release Apache Arrow 22.0.0 - RC0",
+    "revision": "22.0.0 - RC0",
+    "mode": "standard",
+    "url": "https://lists.apache.org/thread/vcow68zffdlx34jz6ydyc4nf07l5xpcn",
+    "documents": [
+      {
+        "name": "arrow-2200-rc0-subject.txt",
+        "text": "[VOTE] Release Apache Arrow 22.0.0 - RC0"
+      },
+      {
+        "name": "arrow-2200-rc0-message.txt",
+        "text": "I will create a new RC including the fix and will submit a new vote."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The proposal needs a new candidate and a new vote. The promised fix is pending, with no tests, approval or audit stated."
+  },
+  {
+    "id": "hold-arrow-dotnet-2210",
+    "title": "[RESULT][VOTE][.NET] Release Apache Arrow .NET 22.1.0 RC1",
+    "revision": "22.1.0 RC1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/fj524dv03rgmsgd73lpwkns5qf8r25xx",
+    "documents": [
+      {
+        "name": "arrow-dotnet-2210-subject.txt",
+        "text": "[RESULT][VOTE][.NET] Release Apache Arrow .NET 22.1.0 RC1"
+      },
+      {
+        "name": "arrow-dotnet-2210-message.txt",
+        "text": "72 hours have elapsed and the vote carries"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The completed vote carries the .NET candidate. Elapsed voting time says nothing about tests."
+  },
+  {
+    "id": "hold-arrow-go-1840",
+    "title": "[RESULT][VOTE][Go] Release Apache Arrow Go 18.4.0 RC0",
+    "revision": "18.4.0 RC0",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/02bt8r0shtghpr36srmkrbzsxsoxz1jk",
+    "documents": [
+      {
+        "name": "arrow-go-1840-subject.txt",
+        "text": "[RESULT][VOTE][Go] Release Apache Arrow Go 18.4.0 RC0"
+      },
+      {
+        "name": "arrow-go-1840-message.txt",
+        "text": "The vote passes with 4 binding +1 votes, no +0 votes and no -1 votes."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "Four binding votes pass the Go release. Passing the vote establishes approval alone."
+  },
+  {
+    "id": "hold-arrow-object-store-0123",
+    "title": "[RESULT] [VOTE][RUST] Release Apache Arrow Rust Object Store 0.12.3 RC1",
+    "revision": "0.12.3 RC1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/51th6pxk4xpwzy1xlt0xx2t1v0tz8bng",
+    "documents": [
+      {
+        "name": "arrow-object-store-0123-subject.txt",
+        "text": "[RESULT] [VOTE][RUST] Release Apache Arrow Rust Object Store 0.12.3 RC1"
+      },
+      {
+        "name": "arrow-object-store-0123-message.txt",
+        "text": "With 4 +1 votes (3 binding) the release is approved"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The release is explicitly approved with three binding votes. No test evidence is present."
+  },
+  {
+    "id": "hold-nanoarrow-070",
+    "title": "[RESULT][VOTE] Release nanoarrow 0.7.0 RC1",
+    "revision": "0.7.0 RC1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/91dfm6s5vdt44obotd3ywlvp1d5yddx5",
+    "documents": [
+      {
+        "name": "nanoarrow-070-subject.txt",
+        "text": "[RESULT][VOTE] Release nanoarrow 0.7.0 RC1"
+      },
+      {
+        "name": "nanoarrow-070-message.txt",
+        "text": "The vote carries with 7 binding +1s!"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "Seven binding votes carry this candidate. The message reports no checks."
+  },
+  {
+    "id": "hold-brickken-scope",
+    "title": "Brickken Protocol v2 Audit",
+    "revision": "8394e34",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/brickken-protocol-v2-audit",
+    "documents": [
+      {
+        "name": "brickken-scope-scope.txt",
+        "text": "OpenZeppelin audited the brickken/brickken-protocol-v2 repository at commit 8394e34."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit pins the Brickken repository to this commit. It gives no test result, release vote, delivery record or remaining task."
+  },
+  {
+    "id": "hold-nimiq-scope",
+    "title": "Nimiq GaslessTransfer Audit",
+    "revision": "837fb6b",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/nimiq-gaslesstransfer-audit",
+    "documents": [
+      {
+        "name": "nimiq-scope-scope.txt",
+        "text": "OpenZeppelin performed an audit of the NimiqToolbox/gasless-transfer repository at commit 837fb6b."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The review identifies the GaslessTransfer repository and commit. Its scope statement makes no other release claims."
+  },
+  {
+    "id": "hold-spiko-scope",
+    "title": "Spiko InstantRedemption Audit",
+    "revision": "9c46d43",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/spiko-instantredemption-audit",
+    "documents": [
+      {
+        "name": "spiko-scope-scope.txt",
+        "text": "OpenZeppelin performed an audit of the spiko-tech/contracts repository at commit 9c46d43."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The auditor names the Spiko repository and commit. The scope statement supplies no release decision, tests, shipped change or follow-up."
+  },
+  {
+    "id": "hold-trex-scope",
+    "title": "T-REX v5 Audit",
+    "revision": "4e7775e",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/trex-v5-audit",
+    "documents": [
+      {
+        "name": "trex-scope-scope.txt",
+        "text": "OpenZeppelin performed an audit of the T-REX-Network/T-REX repository at commit 4e7775e."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit identifies the T-REX repository at the specified revision. It reports no checks, approval, changes or next step."
+  },
+  {
+    "id": "hold-gcc-822713-acats",
+    "title": "GCC acats on arm-unknown-linux-gnueabi",
+    "revision": "14.2.0-3",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2024-August/822713.html",
+    "documents": [
+      {
+        "name": "gcc-822713-acats-subject.txt",
+        "text": "Results for 14.2.0 (Debian 14.2.0-3) testsuite on arm-unknown-linux-gnueabi"
+      },
+      {
+        "name": "gcc-822713-acats-summary.txt",
+        "text": "=== acats Summary ===\n# of expected passes\t\t2328\n# of unexpected failures\t0"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The named ARM suite reports 2,328 expected passes and zero unexpected failures. No decision is recorded."
+  },
+  {
+    "id": "hold-gcc-823743-gm2",
+    "title": "GCC gm2 on powerpc64le-unknown-linux-gnu",
+    "revision": "14.2.0-4",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2024-August/823743.html",
+    "documents": [
+      {
+        "name": "gcc-823743-gm2-subject.txt",
+        "text": "Results for 14.2.0 (Debian 14.2.0-4) testsuite on powerpc64le-unknown-linux-gnu"
+      },
+      {
+        "name": "gcc-823743-gm2-summary.txt",
+        "text": "=== gm2 Summary ===\n\n# of expected passes\t\t27616\n# of unexpected failures\t84\n# of unresolved testcases\t48"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The PowerPC suite records 84 unexpected failures and 48 unresolved cases. No sign-off is given."
+  },
+  {
+    "id": "hold-gcc-792075-acats",
+    "title": "GCC acats on i686-pc-linux-gnu",
+    "revision": "13.2.0-1",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2023-July/792075.html",
+    "documents": [
+      {
+        "name": "gcc-792075-acats-subject.txt",
+        "text": "Results for 13.2.0 (Debian 13.2.0-1) testsuite on i686-pc-linux-gnu"
+      },
+      {
+        "name": "gcc-792075-acats-summary.txt",
+        "text": "=== acats Summary ===\n# of expected passes\t\t2327\n# of unexpected failures\t1"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "One unexpected failure on i686 prevents a clean result despite 2,327 expected passes. There is no approval."
+  },
+  {
+    "id": "hold-gcc-793072-libatomic",
+    "title": "GCC libatomic on aarch64-unknown-linux-gnu",
+    "revision": "13.2.0-2",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2023-August/793072.html",
+    "documents": [
+      {
+        "name": "gcc-793072-libatomic-summary.txt",
+        "text": "=== libatomic Summary ===\n\n# of expected passes\t\t108"
+      }
+    ],
+    "expected": "GSG",
+    "reason": "Only 108 expected passes appear in the isolated libatomic summary. The excerpt omits the build identifier and sign-off."
+  },
+  {
+    "id": "hold-ubuntu-pytest-20240226",
+    "title": "Ubuntu Autopkgtest Results - pytest/noble/amd64",
+    "revision": "8.0.2-1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/p/pytest/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-pytest-20240226-package.txt",
+        "text": "pytest [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-pytest-20240226-result.txt",
+        "text": "8.0.2-1\tpytest/8.0.2-1\t\t2024-02-26 21:53:09 UTC\t0h 17m 51s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The Noble amd64 row records a pass for the pytest build. No release approval appears."
+  },
+  {
+    "id": "hold-ubuntu-numpy-20240321",
+    "title": "Ubuntu Autopkgtest Results - numpy/noble/amd64",
+    "revision": "1:1.24.2-2",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/n/numpy/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-numpy-20240321-package.txt",
+        "text": "numpy [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-numpy-20240321-result.txt",
+        "text": "1:1.24.2-2\tsetuptools/68.1.2-2ubuntu1\t\t2024-03-21 06:31:44 UTC\t1h 31m 53s\t-\t fail"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The NumPy build is identified. Its run triggered by setuptools failed and supplies no sign-off."
+  },
+  {
+    "id": "hold-ubuntu-scipy-20240415",
+    "title": "Ubuntu Autopkgtest Results - scipy/noble/amd64",
+    "revision": "1.11.4-6build1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/s/scipy/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-scipy-20240415-package.txt",
+        "text": "scipy [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-scipy-20240415-result.txt",
+        "text": "1.11.4-6build1\tscipy/1.11.4-6build1\t\t2024-04-15 07:06:49 UTC\t1h 08m 34s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The SciPy build triggered its own passing run. This documents validation alone, without approval."
+  },
+  {
+    "id": "hold-ubuntu-pandas-20240411",
+    "title": "Ubuntu Autopkgtest Results - pandas/noble/amd64",
+    "revision": "2.1.4+dfsg-4ubuntu2",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/p/pandas/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-pandas-20240411-package.txt",
+        "text": "pandas [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-pandas-20240411-result.txt",
+        "text": "2.1.4+dfsg-4ubuntu2\tbottleneck/1.3.5+ds1-3build1\t\t2024-04-11 23:30:00 UTC\t0h 45m 56s\t-\t fail"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The pandas run triggered by bottleneck failed. The row gives the build number and no release decision."
+  },
+  {
+    "id": "hold-ubuntu-rustc-20250808",
+    "title": "Ubuntu Autopkgtest Results - rustc/noble/amd64",
+    "revision": "1.75.0+dfsg0ubuntu1-0ubuntu7.1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/r/rustc/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-rustc-20250808-package.txt",
+        "text": "rustc [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-rustc-20250808-result.txt",
+        "text": "1.75.0+dfsg0ubuntu1-0ubuntu7.1\tllvm-toolchain-20/1:20.1.2-0ubuntu1~24.04.1\t\t2025-08-08 19:49:23 UTC\t0h 57m 45s\t-\t tmpfail"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The Rust compiler run ended in tmpfail. The build is identified, with no successful validation or sign-off."
+  },
+  {
+    "id": "hold-ubuntu-matplotlib-20240328",
+    "title": "Ubuntu Autopkgtest Results - matplotlib/noble/amd64",
+    "revision": "3.6.3-1ubuntu3",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/m/matplotlib/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-matplotlib-20240328-package.txt",
+        "text": "matplotlib [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-matplotlib-20240328-result.txt",
+        "text": "3.6.3-1ubuntu3\tfonttools/4.46.0-1build1\t\t2024-03-28 22:32:55 UTC\t0h 07m 45s\t-\t fail"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The Matplotlib test run triggered by fonttools failed for the recorded package version. No vote is reported."
+  },
+  {
+    "id": "hold-ubuntu-python-pip-20240218",
+    "title": "Ubuntu Autopkgtest Results - python-pip/noble/amd64",
+    "revision": "24.0+dfsg-1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/p/python-pip/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-python-pip-20240218-package.txt",
+        "text": "python-pip [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-python-pip-20240218-result.txt",
+        "text": "24.0+dfsg-1\tpython-pip/24.0+dfsg-1\t\t2024-02-18 12:37:42 UTC\t0h 33m 52s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The pip package and trigger match, and the recorded result is pass. The row gives no approval."
+  },
+  {
+    "id": "hold-ubuntu-pandas-20240408",
+    "title": "Ubuntu Autopkgtest Results - pandas/noble/amd64",
+    "revision": "2.1.4+dfsg-7",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/p/pandas/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-pandas-20240408-package.txt",
+        "text": "pandas [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-pandas-20240408-result.txt",
+        "text": "2.1.4+dfsg-7\tpandas/2.1.4+dfsg-7\t\t2024-04-08 16:19:12 UTC\t0h 34m 54s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "This build of pandas passed its own package test. No decision to release it is recorded."
+  },
+  {
+    "id": "hold-pypi-pip",
+    "title": "pip 20.0",
+    "revision": "20.0",
+    "mode": "light",
+    "url": "https://pypi.org/project/pip/20.0/",
+    "documents": [
+      {
+        "name": "pypi-pip-heading.txt",
+        "text": "pip 20.0"
+      },
+      {
+        "name": "pypi-pip-notice.txt",
+        "text": "This release has been yanked by its maintainers, and will be ignored by installers, except when explicitly specified."
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The pip release is explicitly yanked. The installer warning gives neither a successful check nor approval."
+  },
+  {
+    "id": "hold-pypi-matplotlib",
+    "title": "matplotlib 3.9.1",
+    "revision": "3.9.1",
+    "mode": "light",
+    "url": "https://pypi.org/project/matplotlib/3.9.1/",
+    "documents": [
+      {
+        "name": "pypi-matplotlib-heading.txt",
+        "text": "matplotlib 3.9.1"
+      },
+      {
+        "name": "pypi-matplotlib-notice.txt",
+        "text": "This release has been yanked by its maintainers, and will be ignored by installers, except when explicitly specified."
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The named Matplotlib version was withdrawn. The warning reports no tests or affirmative release decision."
+  },
+  {
+    "id": "hold-go-1247",
+    "title": "Go release history go1.24.7",
+    "revision": "go1.24.7",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.24.7",
+    "documents": [
+      {
+        "name": "go-1247-release.txt",
+        "text": "go1.24.7 (released 2025-09-03) includes fixes to the go command, and the net and os/exec packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated release identifies command and library fixes. No completed tests, approval, audit boundaries or remaining work are stated."
+  },
+  {
+    "id": "hold-go-172",
+    "title": "Go release history go1.7.2",
+    "revision": "go1.7.2",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.7.2",
+    "documents": [
+      {
+        "name": "go-172-release.txt",
+        "text": "go1.7.2 should not be used. It was tagged but not fully released. The release was deferred due to a last minute bug report. Use go1.7.3 instead, and refer to the summary of changes below."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The tag was deferred. The direction to use the replacement is actionable, with no shipped change, validation, approval or audit scope."
+  },
+  {
+    "id": "hold-postgres-170",
+    "title": "PostgreSQL 17.0",
+    "revision": "17.0",
+    "mode": "standard",
+    "url": "https://www.postgresql.org/docs/release/17.0/",
+    "documents": [
+      {
+        "name": "postgres-170-heading.txt",
+        "text": "PostgreSQL 17.0"
+      },
+      {
+        "name": "postgres-170-overview.txt",
+        "text": "New memory management system for VACUUM, which reduces memory consumption and can improve overall vacuuming performance."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release names a change in memory management. A possible performance benefit supplies no measured test result, sign-off, audit or follow-up."
+  },
+  {
+    "id": "hold-postgres-180",
+    "title": "PostgreSQL 18.0",
+    "revision": "18.0",
+    "mode": "standard",
+    "url": "https://www.postgresql.org/docs/release/18.0/",
+    "documents": [
+      {
+        "name": "postgres-180-heading.txt",
+        "text": "PostgreSQL 18.0"
+      },
+      {
+        "name": "postgres-180-migration.txt",
+        "text": "A dump/restore using pg_dumpall or use of pg_upgrade or logical replication is required for those wishing to migrate data from any previous release."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "Migration from a previous release requires a specific transfer method. The instruction supplies no feature list, validation, approval or audit."
+  },
+  {
+    "id": "hold-django-51",
+    "title": "Django 5.1 release notes",
+    "revision": "5.1",
+    "mode": "standard",
+    "url": "https://docs.djangoproject.com/en/5.1/releases/5.1/",
+    "documents": [
+      {
+        "name": "django-51-heading.txt",
+        "text": "Django 5.1 release notes"
+      },
+      {
+        "name": "django-51-change.txt",
+        "text": "Area now supports the ha unit."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The new unit is a delivered capability. There are no results, approval, audit scope or open task in these excerpts."
+  },
+  {
+    "id": "hold-sqlite-3520",
+    "title": "SQLite 2026-03-06 (3.52.0)",
+    "revision": "3.52.0",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_52_0",
+    "documents": [
+      {
+        "name": "sqlite-3520-heading.txt",
+        "text": "2026-03-06 (3.52.0)"
+      },
+      {
+        "name": "sqlite-3520-entry.txt",
+        "text": "Withdrawn\n\nAll of the features that were originally scheduled for the 3.52.0 release have been moved forward into version 3.53.0."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The release was withdrawn and its planned features were reassigned to 3.53.0. This disposes of the work without documenting a delivery, test, approval or audit for 3.52.0."
+  },
+  {
+    "id": "hold-sqlite-3500",
+    "title": "SQLite 2025-05-29 (3.50.0)",
+    "revision": "3.50.0",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_50_0",
+    "documents": [
+      {
+        "name": "sqlite-3500-heading.txt",
+        "text": "2025-05-29 (3.50.0)"
+      },
+      {
+        "name": "sqlite-3500-entry.txt",
+        "text": "The requirement that the database be in WAL mode has been removed."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "Removal of the WAL requirement is a shipped change. The excerpt reports no validation, approval, review scope or follow-up."
+  },
+  {
+    "id": "hold-sqlite-3491",
+    "title": "SQLite 2025-02-18 (3.49.1)",
+    "revision": "3.49.1",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_49_1",
+    "documents": [
+      {
+        "name": "sqlite-3491-heading.txt",
+        "text": "2025-02-18 (3.49.1)"
+      },
+      {
+        "name": "sqlite-3491-entry.txt",
+        "text": "Improve portability of makefiles and configure scripts."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release improves build portability. No successful checks, sign-off, review boundaries or remaining task are described."
+  },
+  {
+    "id": "hold-sqlite-3451",
+    "title": "SQLite 2024-01-30 (3.45.1)",
+    "revision": "3.45.1",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_45_1",
+    "documents": [
+      {
+        "name": "sqlite-3451-heading.txt",
+        "text": "2024-01-30 (3.45.1)"
+      },
+      {
+        "name": "sqlite-3451-entry.txt",
+        "text": "Enhanced testing using jfuzz to prevent any future JSONB problems such as the above."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release records improved testing practice. It gives no test outcome, approval, audit boundary or specific outstanding task."
+  },
+  {
+    "id": "hold-sqlite-3430",
+    "title": "SQLite 2023-08-24 (3.43.0)",
+    "revision": "3.43.0",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_43_0",
+    "documents": [
+      {
+        "name": "sqlite-3430-heading.txt",
+        "text": "2023-08-24 (3.43.0)"
+      },
+      {
+        "name": "sqlite-3430-entry.txt",
+        "text": "Performance enhancements to JSON processing results in a 2x performance improvement for some kinds of processing on large JSON strings."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The JSON speedup is a reported change. It does not document a passing suite, release vote, audit scope or pending work."
+  },
+  {
+    "id": "hold-sqlite-3380",
+    "title": "SQLite 2022-02-22 (3.38.0)",
+    "revision": "3.38.0",
+    "mode": "standard",
+    "url": "https://sqlite.org/changes.html#version_3_38_0",
+    "documents": [
+      {
+        "name": "sqlite-3380-heading.txt",
+        "text": "2022-02-22 (3.38.0)"
+      },
+      {
+        "name": "sqlite-3380-entry.txt",
+        "text": "Columnar output modes are enhanced to correctly handle tabs and newlines embedded in text."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The output formatting change is tied to a dated version. No other topic is addressed."
+  }
+]

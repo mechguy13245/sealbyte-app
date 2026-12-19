@@ -1,0 +1,1077 @@
+[
+  {
+    "id": "dev-sqlite-3460",
+    "title": "SQLite 3.46.0",
+    "revision": "3.46.0",
+    "mode": "standard",
+    "url": "https://sqlite.org/releaselog/3_46_0.html",
+    "documents": [
+      {
+        "name": "Heading.txt",
+        "text": "SQLite Release 3.46.0 On 2024-05-23"
+      },
+      {
+        "name": "Numeric literals.txt",
+        "text": "Add support for underscore (\"_\") characters between digits in numeric literals."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated release entry adds support for separators in numeric literals."
+  },
+  {
+    "id": "dev-python-3120",
+    "title": "Python 3.12.0",
+    "revision": "3.12.0",
+    "mode": "standard",
+    "url": "https://www.python.org/downloads/release/python-3120/",
+    "documents": [
+      {
+        "name": "Release.txt",
+        "text": "This is the stable release of Python 3.12.0"
+      },
+      {
+        "name": "Deprecations.txt",
+        "text": "In the unittest module, a number of long deprecated methods and classes were removed."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The version is explicit and the release removes deprecated methods and classes."
+  },
+  {
+    "id": "dev-numpy-200",
+    "title": "NumPy 2.0.0",
+    "revision": "2.0.0",
+    "mode": "standard",
+    "url": "https://numpy.org/doc/stable/release/2.0.0-notes.html",
+    "documents": [
+      {
+        "name": "Heading.txt",
+        "text": "NumPy 2.0.0 Release Notes"
+      },
+      {
+        "name": "Array dimensions.txt",
+        "text": "The maximum number of array dimensions is changed from 32 to 64"
+      },
+      {
+        "name": "Downstream packages.txt",
+        "text": "All downstream packages that depend on the NumPy ABI are advised to do a new release built against NumPy 2.0 and verify that that release works with both 2.0 and 1.26"
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The array dimension limit changed. Downstream packages are asked to rebuild and check compatibility. No test outcome is given."
+  },
+  {
+    "id": "dev-pytest-810",
+    "title": "pytest 8.1.0",
+    "revision": "8.1.0",
+    "mode": "standard",
+    "url": "https://docs.pytest.org/en/stable/changelog.html#pytest-8-1-0-yanked",
+    "documents": [
+      {
+        "name": "Changelog.txt",
+        "text": "pytest 8.1.0 (YANKED)\n\nNote\n\nThis release has been yanked: it broke some plugins without the proper warning period, due to some warnings not showing up as expected."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The withdrawal records a disposition for plugin breakage. No fix or successful check is reported."
+  },
+  {
+    "id": "dev-go-122",
+    "title": "Go 1.22",
+    "revision": "1.22",
+    "mode": "standard",
+    "url": "https://go.dev/doc/go1.22",
+    "documents": [
+      {
+        "name": "Language changes.txt",
+        "text": "Go 1.22 makes two changes to “for” loops.\n\nPreviously, the variables declared by a “for” loop were created once and updated by each iteration. In Go 1.22, each iteration of the loop creates new variables, to avoid accidental sharing bugs."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release changes how loop variables are created on each iteration."
+  },
+  {
+    "id": "dev-gcc-gcc",
+    "title": "GCC 15.1.0 on x86_64 · gcc",
+    "revision": "15.1.0",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2025-May/846379.html",
+    "documents": [
+      {
+        "name": "GCC report heading.txt",
+        "text": "Results for 15.1.0 (GCC) testsuite on x86_64-pc-linux-gnu"
+      },
+      {
+        "name": "gcc summary.txt",
+        "text": "=== gcc Summary ===\n\n# of expected passes\t\t639528\n# of unexpected failures\t311"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The gcc suite reports 311 unexpected failures. The record contains no successful result or release approval."
+  },
+  {
+    "id": "dev-gcc-acats",
+    "title": "GCC 15.1.0 on x86_64 · ACATS",
+    "revision": "15.1.0",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2025-May/846379.html",
+    "documents": [
+      {
+        "name": "GCC report heading.txt",
+        "text": "Results for 15.1.0 (GCC) testsuite on x86_64-pc-linux-gnu"
+      },
+      {
+        "name": "ACATS summary.txt",
+        "text": "=== acats Summary ===\n# of expected passes\t\t2328\n# of unexpected failures\t0"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "ACATS records 2328 expected passes and zero unexpected failures. Only this suite is covered. No approval is stated."
+  },
+  {
+    "id": "dev-arrow",
+    "title": "Apache Arrow Rust 53.4.0 RC2",
+    "revision": "53.4.0",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/5nf1wnnxwsl85w1t9201fj6z8pk19043",
+    "documents": [
+      {
+        "name": "Vote result.txt",
+        "text": "[RESULT][VOTE][RUST] Release Apache Arrow Rust 53.4.0 RC2\nWith  6 +1 votes (4 binding) the release is approved"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "Four binding votes are counted in an explicit approval. No test result is given."
+  },
+  {
+    "id": "dev-maka",
+    "title": "Apache Maka 0.4.0 (incubating)",
+    "revision": "0.4.0",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/2tdfftjmb2g01jnyfokn0ts9cckbp9n5",
+    "documents": [
+      {
+        "name": "Vote result.txt",
+        "text": "[RESULT] [VOTE] Release Apache Maka (Incubating) 0.4.0 CANCELLED\nThe PPMC vote on this release candidate was cancelled, so this Incubator PMC vote is cancelled."
+      }
+    ],
+    "expected": "SGG",
+    "reason": "Both votes were cancelled. The notice supplies neither approval nor validation."
+  },
+  {
+    "id": "dev-uniswap-scope",
+    "title": "Uniswap v4 Core audit",
+    "revision": "d5d4957",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/uniswap-v4-core-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "We audited the Uniswap/v4-core repository at commit d5d4957."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit identifies the repository and commit under review. It gives no release decision or delivered change."
+  },
+  {
+    "id": "dev-openzeppelin-500",
+    "title": "OpenZeppelin Contracts v5.0.0",
+    "revision": "v5.0.0",
+    "mode": "standard",
+    "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/releases/tag/v5.0.0",
+    "documents": [
+      {
+        "name": "Release tag.txt",
+        "text": "v5.0.0"
+      },
+      {
+        "name": "Additions.txt",
+        "text": "The following contracts and libraries were added:\n\nAccessManager: A consolidated system for managing access control in complex systems."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The tag identifies the release and the additions list describes a new component. No audit boundary is stated."
+  },
+  {
+    "id": "dev-rust-1780",
+    "title": "Rust 1.78.0",
+    "revision": "1.78.0",
+    "mode": "standard",
+    "url": "https://blog.rust-lang.org/2024/05/02/Rust-1.78.0/",
+    "documents": [
+      {
+        "name": "Heading.txt",
+        "text": "What's in 1.78.0 stable"
+      },
+      {
+        "name": "Toolchain.txt",
+        "text": "Rust 1.78 has upgraded its bundled LLVM to version 18, completing the announced u128/i128 ABI change for x86-32 and x86-64 targets."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The announcement identifies the stable version and records the bundled LLVM upgrade."
+  },
+  {
+    "id": "dev-django-50",
+    "title": "Django 5.0",
+    "revision": "5.0",
+    "mode": "standard",
+    "url": "https://docs.djangoproject.com/en/5.0/releases/5.0/",
+    "documents": [
+      {
+        "name": "Third-party apps.txt",
+        "text": "Following the release of Django 5.0, we suggest that third-party app authors drop support for all versions of Django prior to 4.2."
+      },
+      {
+        "name": "Form rendering.txt",
+        "text": "Django 5.0 introduces the concept of a field group, and field group templates."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The release introduces field groups and recommends a concrete change to third-party version support."
+  },
+  {
+    "id": "dev-uniswap-periphery",
+    "title": "Uniswap v4 Periphery and Universal Router audit",
+    "revision": "df47aa9",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/uniswap-v4-periphery-and-universal-router-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "We audited the Uniswap/v4-periphery repository at commit df47aa9."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit specifies a repository and revision. No changes, test result or approval are described."
+  },
+  {
+    "id": "dev-gcc-arm",
+    "title": "GCC 15.1.0 on AArch64 · gcc",
+    "revision": "15.1.0",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2025-May/845928.html",
+    "documents": [
+      {
+        "name": "GCC report heading.txt",
+        "text": "Results for 15.1.0 (Debian 15.1.0-2) testsuite on aarch64-unknown-linux-gnu"
+      },
+      {
+        "name": "gcc summary.txt",
+        "text": "=== gcc Summary ===\n\n# of expected passes\t\t755740\n# of unexpected failures\t48"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The gcc suite reports 48 unexpected failures. The record contains no successful result or release approval."
+  },
+  {
+    "id": "dev-ruby-330",
+    "title": "Ruby 3.3.0",
+    "revision": "3.3.0",
+    "mode": "standard",
+    "url": "https://www.ruby-lang.org/en/news/2023/12/25/ruby-3-3-0-released/",
+    "documents": [
+      {
+        "name": "Release.txt",
+        "text": "We are pleased to announce the release of Ruby 3.3.0."
+      },
+      {
+        "name": "Parser.txt",
+        "text": "Prism\nIntroduced the Prism parser as a default gem"
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release announces Prism as a new default gem."
+  },
+  {
+    "id": "dev-postgres-162",
+    "title": "PostgreSQL 16.2",
+    "revision": "16.2",
+    "mode": "standard",
+    "url": "https://www.postgresql.org/docs/release/16.2/",
+    "documents": [
+      {
+        "name": "Heading.txt",
+        "text": "PostgreSQL 16.2"
+      },
+      {
+        "name": "Migration.txt",
+        "text": "However, one bug was fixed that could have resulted in corruption of GIN indexes during concurrent updates. If you suspect such corruption, reindex affected indexes after installing this update."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The release documents a fix and instructs affected users to reindex after updating. The action is conditional."
+  },
+  {
+    "id": "dev-firefox-130",
+    "title": "Firefox 130.0",
+    "revision": "130.0",
+    "mode": "standard",
+    "url": "https://www.firefox.com/en-US/firefox/130.0/releasenotes/?redirect_source=mozilla-org",
+    "documents": [
+      {
+        "name": "Release.txt",
+        "text": "Version 130.0, first offered to Release channel users on September 3, 2024"
+      },
+      {
+        "name": "Translation.txt",
+        "text": "Firefox now allows translating selected text portions to different languages after a full-page translation."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated release identifies a new translation capability."
+  },
+  {
+    "id": "dev-kube-130",
+    "title": "Kubernetes v1.30",
+    "revision": "v1.30",
+    "mode": "standard",
+    "url": "https://kubernetes.io/blog/2024/04/17/kubernetes-v1-30-release/",
+    "documents": [
+      {
+        "name": "Release.txt",
+        "text": "Announcing the release of Kubernetes v1.30: Uwubernetes, the cutest release!"
+      },
+      {
+        "name": "Enhancements.txt",
+        "text": "This release consists of 45 enhancements. Of those enhancements, 17 have graduated to Stable, 18 are entering Beta, and 10 have graduated to Alpha."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The announcement gives the version and a breakdown of 45 enhancements across release stages."
+  },
+  {
+    "id": "dev-ts-55",
+    "title": "TypeScript 5.5",
+    "revision": "5.5",
+    "mode": "standard",
+    "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html",
+    "documents": [
+      {
+        "name": "Editor diagnostics.txt",
+        "text": "TypeScript doesn’t issue a new fresh empty set of errors, and users are left with stale errors unless they reload their editor.\n\nTypeScript 5.5 now intentionally issues an event to clear these out."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "Version 5.5 sends a new editor event to clear stale errors. The prior behavior explains the change."
+  },
+  {
+    "id": "dev-pandas-220",
+    "title": "pandas 2.2.0",
+    "revision": "2.2.0",
+    "mode": "standard",
+    "url": "https://pandas.pydata.org/docs/whatsnew/v2.2.0.html",
+    "documents": [
+      {
+        "name": "Heading.txt",
+        "text": "What’s new in 2.2.0 (January 19, 2024)"
+      },
+      {
+        "name": "Copy-on-Write.txt",
+        "text": "Copy-on-Write\n\nThe currently optional mode Copy-on-Write will be enabled by default in pandas 3.0."
+      }
+    ],
+    "expected": "SGGGGG",
+    "reason": "The heading identifies 2.2.0. The stated default is planned for 3.0 and supplies no change or task for 2.2.0."
+  },
+  {
+    "id": "dev-compound-iii",
+    "title": "Compound III audit",
+    "revision": "0f1221967149115f50a09681eea9580879ee7720",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/compound-iii-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "We audited the compound-finance/comet repository at the 0f1221967149115f50a09681eea9580879ee7720 commit."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audited repository and full commit establish scope. There is no validation outcome or approval."
+  },
+  {
+    "id": "dev-php-83",
+    "title": "PHP 8.3",
+    "revision": "8.3",
+    "mode": "standard",
+    "url": "https://www.php.net/releases/8.3/en.php",
+    "documents": [
+      {
+        "name": "Announcement.txt",
+        "text": "PHP 8.3 is a major update of the PHP language.\nIt contains many new features, such as explicit typing of class constants, deep-cloning of readonly properties and additions to the randomness functionality."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "Typed class constants and changes to cloning are release features. The announcement documents no completed tests or sign-off."
+  },
+  {
+    "id": "dev-gcc14-arm",
+    "title": "GCC 14.1.0 on ARM · gcc",
+    "revision": "14.1.0",
+    "mode": "light",
+    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2024-July/818517.html",
+    "documents": [
+      {
+        "name": "GCC report heading.txt",
+        "text": "Results for 14.1.0 (Debian 14.1.0-3) testsuite on arm-unknown-linux-gnueabi"
+      },
+      {
+        "name": "gcc summary.txt",
+        "text": "=== gcc Summary ===\n\n# of expected passes\t\t170319\n# of unexpected failures\t58"
+      }
+    ],
+    "expected": "SGG",
+    "reason": "The gcc suite reports 58 unexpected failures. The record contains no successful result or release approval."
+  },
+  {
+    "id": "dev-go1-0-2",
+    "title": "Go 1.0.2 release history",
+    "revision": "go1.0.2",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.0.2",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.0.2 (released 2012-06-13) was issued to fix two bugs in the implementation of maps using struct or array keys: issue 3695 and issue 3573. It also includes many minor code and documentation fixes."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated release identifies two map fixes and further documentation changes."
+  },
+  {
+    "id": "dev-go1-2-1",
+    "title": "Go 1.2.1 release history",
+    "revision": "go1.2.1",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.2.1",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.2.1 (released 2014-03-02) includes bug fixes to the runtime, net, and database/sql packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release identifies fixes to the runtime and two packages."
+  },
+  {
+    "id": "dev-go1-3-3",
+    "title": "Go 1.3.3 release history",
+    "revision": "go1.3.3",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.3.3",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.3.3 (released 2014-09-30) includes further bug fixes to cgo, the runtime package, and the nacl port."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The entry specifies changes to cgo, the runtime package and a platform port."
+  },
+  {
+    "id": "dev-go1-4-1",
+    "title": "Go 1.4.1 release history",
+    "revision": "go1.4.1",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.4.1",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.4.1 (released 2015-01-15) includes bug fixes to the linker and the log, syscall, and runtime packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release identifies linker and package fixes."
+  },
+  {
+    "id": "dev-go1-5-1",
+    "title": "Go 1.5.1 release history",
+    "revision": "go1.5.1",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.5.1",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.5.1 (released 2015-09-08) includes bug fixes to the compiler, assembler, and the fmt, net/textproto, net/http, and runtime packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The compiler, assembler and named packages received bug fixes."
+  },
+  {
+    "id": "dev-go1-6-2",
+    "title": "Go 1.6.2 release history",
+    "revision": "go1.6.2",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.6.2",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.6.2 (released 2016-04-20) includes fixes to the compiler, runtime, tools, documentation, and the mime/multipart, net/http, and sort packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated record lists changes to tools, documentation, the runtime and packages."
+  },
+  {
+    "id": "dev-go1-8-3",
+    "title": "Go 1.8.3 release history",
+    "revision": "go1.8.3",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.8.3",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.8.3 (released 2017-05-24) includes fixes to the compiler, runtime, documentation, and the database/sql package."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The revision includes compiler, runtime, documentation and database package fixes."
+  },
+  {
+    "id": "dev-go1-9-6",
+    "title": "Go 1.9.6 release history",
+    "revision": "go1.9.6",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.9.6",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.9.6 (released 2018-05-01) includes fixes to the compiler and go command."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The compiler and Go command received fixes."
+  },
+  {
+    "id": "dev-go1-10-5",
+    "title": "Go 1.10.5 release history",
+    "revision": "go1.10.5",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.10.5",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.10.5 (released 2018-11-02) includes fixes to the go command, linker, runtime, and the database/sql package."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release identifies changes to the Go command, linker, runtime and database package."
+  },
+  {
+    "id": "dev-go1-11-2",
+    "title": "Go 1.11.2 release history",
+    "revision": "go1.11.2",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.11.2",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.11.2 (released 2018-11-02) includes fixes to the compiler, linker, documentation, go command, and the database/sql and go/types packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release lists fixes to documentation, tools and two packages."
+  },
+  {
+    "id": "dev-go1-12-3",
+    "title": "Go 1.12.3 release history",
+    "revision": "go1.12.3",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.12.3",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.12.3 (released 2019-04-08) was accidentally released without its intended fix. It is identical to go1.12.2, except for its version number. The intended fix is in go1.12.4."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "Only the version number changed. The entry locates the omitted fix in a later release, documenting its disposition."
+  },
+  {
+    "id": "dev-go1-12-4",
+    "title": "Go 1.12.4 release history",
+    "revision": "go1.12.4",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.12.4",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.12.4 (released 2019-04-11) fixes an issue where using the prebuilt binary releases on older versions of GNU/Linux led to failures when linking programs that used cgo. Only Linux users who hit this issue need to update."
+      }
+    ],
+    "expected": "SGGGSS",
+    "reason": "The release fixes a linking failure and directs affected Linux users to update. The failure describes the old behavior."
+  },
+  {
+    "id": "dev-go1-13-11",
+    "title": "Go 1.13.11 release history",
+    "revision": "go1.13.11",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.13.11",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.13.11 (released 2020-05-14) includes fixes to the compiler."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The entry identifies a compiler fix for this exact revision."
+  },
+  {
+    "id": "dev-go1-14-4",
+    "title": "Go 1.14.4 release history",
+    "revision": "go1.14.4",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.14.4",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.14.4 (released 2020-06-01) includes fixes to the go doc command, the runtime, and the encoding/json and os packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The entry specifies documentation command, runtime and package fixes."
+  },
+  {
+    "id": "dev-go1-15-2",
+    "title": "Go 1.15.2 release history",
+    "revision": "go1.15.2",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.15.2",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.15.2 (released 2020-09-09) includes fixes to the compiler, runtime, documentation, the go command, and the net/mail, os, sync, and testing packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "This release fixes several components including the testing package. It reports no test outcome."
+  },
+  {
+    "id": "dev-go1-16-3",
+    "title": "Go 1.16.3 release history",
+    "revision": "go1.16.3",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.16.3",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.16.3 (released 2021-04-01) includes fixes to the compiler, linker, runtime, the go command, and the testing and time packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The toolchain and testing package received fixes. No successful test execution is stated."
+  },
+  {
+    "id": "dev-go1-17-4",
+    "title": "Go 1.17.4 release history",
+    "revision": "go1.17.4",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.17.4",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.17.4 (released 2021-12-02) includes fixes to the compiler, linker, runtime, and the go/types, net/http, and time packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The release lists compiler, linker, runtime and library fixes."
+  },
+  {
+    "id": "dev-go1-22-9",
+    "title": "Go 1.22.9 release history",
+    "revision": "go1.22.9",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.22.9",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.22.9 (released 2024-11-06) includes fixes to the linker."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The dated entry specifies the linker as the component fixed."
+  },
+  {
+    "id": "dev-go1-23-9",
+    "title": "Go 1.23.9 release history",
+    "revision": "go1.23.9",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.23.9",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.23.9 (released 2025-05-06) includes fixes to the runtime and the linker."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The record identifies runtime and linker fixes."
+  },
+  {
+    "id": "dev-go1-24-7",
+    "title": "Go 1.24.7 release history",
+    "revision": "go1.24.7",
+    "mode": "standard",
+    "url": "https://go.dev/doc/devel/release#go1.24.7",
+    "documents": [
+      {
+        "name": "Release history.txt",
+        "text": "go1.24.7 (released 2025-09-03) includes fixes to the go command, and the net and os/exec packages."
+      }
+    ],
+    "expected": "SGGGSG",
+    "reason": "The record identifies fixes to the Go command and two named packages."
+  },
+  {
+    "id": "dev-ubuntu-hello",
+    "title": "Ubuntu autopkgtest · hello [noble/amd64] · 2024-04-16",
+    "revision": "2.10-3build1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/hello/noble/amd64/20240416_105503_af3b7@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t2.10-3build1\nTriggers\thello/2.10-3build1\nEnv\t\nDate\t2024-04-16 10:55:03 UTC\nDuration\t0h 14m 41s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for hello 2.10-3build1 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-file",
+    "title": "Ubuntu autopkgtest · file [noble/amd64] · 2024-03-10",
+    "revision": "1:5.45-3",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/file/noble/amd64/20240310_132751_9474e@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t1:5.45-3\nTriggers\tfile/1:5.45-3\nEnv\t\nDate\t2024-03-10 13:27:51 UTC\nDuration\t0h 10m 19s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for file 1:5.45-3 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-unzip",
+    "title": "Ubuntu autopkgtest · unzip [noble/amd64] · 2024-04-16",
+    "revision": "6.0-28ubuntu4",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/unzip/noble/amd64/20240416_061633_332a1@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t6.0-28ubuntu4\nTriggers\tunzip/6.0-28ubuntu4\nEnv\t\nDate\t2024-04-16 06:16:33 UTC\nDuration\t0h 08m 11s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for unzip 6.0-28ubuntu4 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-zip",
+    "title": "Ubuntu autopkgtest · zip [noble/amd64] · 2025-01-26",
+    "revision": "3.0-13ubuntu0.2",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/zip/noble/amd64/20250126_231539_1e46b@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t3.0-13ubuntu0.2\nTriggers\tzip/3.0-13ubuntu0.2\nEnv\t\nDate\t2025-01-26 23:15:39 UTC\nDuration\t0h 02m 58s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for zip 3.0-13ubuntu0.2 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-gzip",
+    "title": "Ubuntu autopkgtest · gzip [noble/amd64] · 2025-02-28",
+    "revision": "1.12-1ubuntu3.1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/gzip/noble/amd64/20250228_191134_b446a@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t1.12-1ubuntu3.1\nTriggers\tgzip/1.12-1ubuntu3.1\nEnv\t\nDate\t2025-02-28 19:11:34 UTC\nDuration\t0h 01m 52s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for gzip 1.12-1ubuntu3.1 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-grep",
+    "title": "Ubuntu autopkgtest · grep [noble/amd64] · 2024-04-18",
+    "revision": "3.11-4build1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/grep/noble/amd64/20240418_010308_a3485@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t3.11-4build1\nTriggers\tgrep/3.11-4build1\nEnv\t\nDate\t2024-04-18 01:03:08 UTC\nDuration\t0h 41m 21s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for grep 3.11-4build1 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-sed",
+    "title": "Ubuntu autopkgtest · sed [noble/amd64] · 2024-04-18",
+    "revision": "4.9-2build1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/sed/noble/amd64/20240418_014121_7745b@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t4.9-2build1\nTriggers\tsed/4.9-2build1\nEnv\t\nDate\t2024-04-18 01:41:21 UTC\nDuration\t0h 18m 14s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for sed 4.9-2build1 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-ubuntu-python-pip",
+    "title": "Ubuntu autopkgtest · python-pip [noble/amd64] · 2024-02-18",
+    "revision": "24.0+dfsg-1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/python-pip/noble/amd64/20240218_123742_118a7@",
+    "documents": [
+      {
+        "name": "Autopkgtest result.txt",
+        "text": "Version\t24.0+dfsg-1\nTriggers\tpython-pip/24.0+dfsg-1\nEnv\t\nDate\t2024-02-18 12:37:42 UTC\nDuration\t0h 33m 52s\nRequester\t-\nResult\tpass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "Ubuntu records a passing autopkgtest for python-pip 24.0+dfsg-1 on noble/amd64. The run gives no release approval."
+  },
+  {
+    "id": "dev-arrow-5421",
+    "title": "Apache Arrow Rust 54.2.1 RC1",
+    "revision": "54.2.1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/yjcjkv79d3wkpoj5d41y9q8ozvld3kxl",
+    "documents": [
+      {
+        "name": "Subject.txt",
+        "text": "[RESULT][VOTE][RUST] Release Apache Arrow Rust 54.2.1 RC1"
+      },
+      {
+        "name": "Vote result.txt",
+        "text": "With 5 +1 votes (4 binding) the release is approved"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The result explicitly approves RC1 with four binding votes. No test outcome is reported."
+  },
+  {
+    "id": "dev-arrow-5431",
+    "title": "Apache Arrow Rust 54.3.1 RC1",
+    "revision": "54.3.1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/tzv9yc3msfgm08pdpnl894jgwhqmm42p",
+    "documents": [
+      {
+        "name": "Subject.txt",
+        "text": "[RESULT] [VOTE][RUST] Release Apache Arrow Rust 54.3.1 RC1"
+      },
+      {
+        "name": "Vote result.txt",
+        "text": "With 7 +1 votes  (3 binding)  the release is approved"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The release is approved with three binding votes. Voting establishes no test result."
+  },
+  {
+    "id": "dev-xtable",
+    "title": "Apache XTable 0.3.0-incubating RC3",
+    "revision": "0.3.0-incubating",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/1okcgp9330971cdmtw2l2lfd4c8c8lpj",
+    "documents": [
+      {
+        "name": "Vote result.txt",
+        "text": "The vote to release Apache XTable (Incubating) 0.3.0-incubating rc3 has\npassed with 3 +1 binding votes, no +0 or -1 votes."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The RC3 release vote passed with three binding votes. It gives no validation result."
+  },
+  {
+    "id": "dev-polaris",
+    "title": "Apache Polaris 0.9.0-rc6",
+    "revision": "0.9.0-rc6",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/43kkdt57c4vt4n09d0gph5nfgrt5hwpd",
+    "documents": [
+      {
+        "name": "Subject.txt",
+        "text": "[RESULT][VOTE] Release Apache Polaris (incubating) 0.9.0-rc6"
+      },
+      {
+        "name": "Vote result.txt",
+        "text": "This vote passed with the following result:"
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The subject identifies the release candidate and the result states that its vote passed. No check is reported."
+  },
+  {
+    "id": "dev-graphar",
+    "title": "Apache GraphAr 0.13.0-rc.1",
+    "revision": "0.13.0-rc.1",
+    "mode": "light",
+    "url": "https://lists.apache.org/thread/1po8kmh3hrbfwjlv9nk7dfopy60v36tp",
+    "documents": [
+      {
+        "name": "Vote result.txt",
+        "text": "The vote to release Apache GraphAr(incubating) 0.13.0-rc.1 has passed with\n3 +1 binding  votes, 0 +1 non-binding, 1 +0 and no -1 votes."
+      }
+    ],
+    "expected": "SGS",
+    "reason": "The release vote passed with three binding votes and one abstention. No check result is stated."
+  },
+  {
+    "id": "dev-audit-8394e34",
+    "title": "Brickken Protocol v2 Audit",
+    "revision": "8394e34",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/brickken-protocol-v2-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "OpenZeppelin audited the brickken/brickken-protocol-v2 repository at commit 8394e34."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit names brickken/brickken-protocol-v2 and its exact commit. No outcome, release decision, changes or follow-up are stated."
+  },
+  {
+    "id": "dev-audit-837fb6b",
+    "title": "Nimiq GaslessTransfer Audit",
+    "revision": "837fb6b",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/nimiq-gaslesstransfer-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "OpenZeppelin performed an audit of the NimiqToolbox/gasless-transfer repository at commit 837fb6b."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit names NimiqToolbox/gasless-transfer and its exact commit. No outcome, release decision, changes or follow-up are stated."
+  },
+  {
+    "id": "dev-audit-9c46d43",
+    "title": "Spiko InstantRedemption Audit",
+    "revision": "9c46d43",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/spiko-instantredemption-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "OpenZeppelin performed an audit of the spiko-tech/contracts repository at commit 9c46d43."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit names spiko-tech/contracts and its exact commit. No outcome, release decision, changes or follow-up are stated."
+  },
+  {
+    "id": "dev-audit-4e7775e",
+    "title": "T-REX v5 Audit",
+    "revision": "4e7775e",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/trex-v5-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "OpenZeppelin performed an audit of the T-REX-Network/T-REX repository at commit 4e7775e."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit names T-REX-Network/T-REX and its exact commit. No outcome, release decision, changes or follow-up are stated."
+  },
+  {
+    "id": "dev-audit-37dd717",
+    "title": "Miden Transaction Kernel Audit",
+    "revision": "37dd717",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/miden-transaction-kernel-audit",
+    "documents": [
+      {
+        "name": "Scope.txt",
+        "text": "OpenZeppelin performed an audit of the 0xMiden/miden-base repository at commit 37dd717."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The audit names 0xMiden/miden-base and its exact commit. No outcome, release decision, changes or follow-up are stated."
+  },
+  {
+    "id": "dev-pypi-wheel",
+    "title": "wheel 0.46.0",
+    "revision": "0.46.0",
+    "mode": "standard",
+    "url": "https://pypi.org/project/wheel/0.46.0/",
+    "documents": [
+      {
+        "name": "Package.txt",
+        "text": "wheel 0.46.0"
+      },
+      {
+        "name": "Release status.txt",
+        "text": "YANKED"
+      },
+      {
+        "name": "Installer guidance.txt",
+        "text": "Consider using release 0.48.0 instead.\nReason given by maintainers: Causes problems with setuptools on macOS"
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The maintainers withdrew wheel 0.46.0. The notice recommends another version and reports no delivered change, review, approval or test."
+  },
+  {
+    "id": "dev-pypi-pip",
+    "title": "pip 20.3.2",
+    "revision": "20.3.2",
+    "mode": "standard",
+    "url": "https://pypi.org/project/pip/20.3.2/",
+    "documents": [
+      {
+        "name": "Package.txt",
+        "text": "pip 20.3.2"
+      },
+      {
+        "name": "Release status.txt",
+        "text": "YANKED"
+      },
+      {
+        "name": "Installer guidance.txt",
+        "text": "Consider using release 26.3.1 instead."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The maintainers withdrew pip 20.3.2. The notice recommends another version and reports no delivered change, review, approval or test."
+  },
+  {
+    "id": "dev-pypi-setuptools",
+    "title": "setuptools 80.7.0",
+    "revision": "80.7.0",
+    "mode": "standard",
+    "url": "https://pypi.org/project/setuptools/80.7.0/",
+    "documents": [
+      {
+        "name": "Package.txt",
+        "text": "setuptools 80.7.0"
+      },
+      {
+        "name": "Release status.txt",
+        "text": "YANKED"
+      },
+      {
+        "name": "Installer guidance.txt",
+        "text": "Consider using release 84.2.1 instead."
+      }
+    ],
+    "expected": "SGGGGS",
+    "reason": "The maintainers withdrew setuptools 80.7.0. The notice recommends another version and reports no delivered change, review, approval or test."
+  }
+]
