@@ -147,3 +147,33 @@ test('unchanged baselines are evidence and can contradict a change to the same c
   assert.equal(changes.kind, 'conflict')
   assert.deepEqual(changes.citations.map((c) => c.quote).sort(), [stable, changed].sort())
 })
+
+test('a recorded zero or false field is visible even when another entry claims success', async () => {
+  const zero = 'Regression run 821 for v3.7: 0 of 85 tests passed.'
+  const denied = 'Approval granted for v3.7: false.'
+  const { validation, approval } = await review([zero, denied].join('\n'))
+  assert.match(validation.draft, /zero passing/i)
+  assert.match(approval.draft, /approval as “false”/)
+  const no = await review('Tests passed: No. Release approved: No.')
+  assert.match(no.validation.draft, /success as “No”/)
+  assert.match(no.approval.draft, /approval as “No”/)
+  assert.equal(validation.citations[0].quote, zero)
+  assert.equal(approval.citations[0].quote, denied)
+  const conflicting = await review(
+    [
+      zero,
+      'Regression run 821 for v3.7: 85 of 85 tests passed.',
+      denied,
+      'Approval granted for v3.7: true.',
+    ].join('\n'),
+  )
+  for (const item of [conflicting.validation, conflicting.approval]) {
+    assert.equal(item.kind, 'conflict')
+    assert.equal(item.citations.length, 2)
+  }
+  const independent = await review(
+    'Regression run 821 for v3.7: 0 of 85 tests passed.\nRegression run 822 for v3.7: 85 tests passed.',
+  )
+  assert.equal(independent.validation.kind, 'gap')
+  assert.equal(independent.validation.citations[0].quote, zero)
+})

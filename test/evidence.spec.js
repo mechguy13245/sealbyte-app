@@ -53,6 +53,10 @@ for (const [title, revision, expected, evidence] of evidenceCases) {
     const observations = page.locator('article.observation')
     await expect(observations).toHaveCount(expected.length, { timeout: 20000 })
     await expect(observations.locator('.badge')).toHaveText([...expected].map((code) => statuses[code]))
+    if (title === 'Zero of total') {
+      await expect(observations.nth(1).locator('.statement')).toContainText('zero passing checks')
+      await expect(observations.nth(2).locator('.statement')).toContainText('approval as “false”')
+    }
     for (const [index, section] of (await observations.all()).entries()) {
       const quotes = await section.locator('blockquote').all()
       if (expected[index] === 'S') expect(quotes.length).toBeGreaterThan(0)
