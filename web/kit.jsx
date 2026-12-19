@@ -181,14 +181,17 @@ export function PrivateLink({ token, id, type, expiresAt }) {
   )
 }
 
-export function SessionInfo({ close }) {
+export function SessionInfo({ close, children, saved }) {
   return (
     <Modal title="Your private workspace" close={close}>
       <div className="stack copy">
-        <p>
-          This browser profile holds your access key in a private cookie. Switching profiles, clearing
-          cookies or ending a private session can cut off access.
-        </p>
+        {children}
+        {!saved && (
+          <p>
+            This browser profile holds your access key in a private cookie. Switching profiles, clearing
+            cookies or ending a private session can cut off access.
+          </p>
+        )}
         <p>
           Use a separate profile for the independent reviewer. Confirm their identity before sharing a
           one-use invitation. A report link exposes only the signed edition and the excerpts you approve.

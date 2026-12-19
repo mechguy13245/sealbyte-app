@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createHandler } from '../api/work.js'
+import { providerSettings } from '../lib/accounts.js'
 import { settings } from '../lib/config.js'
 import { store } from '../lib/storage.js'
 import deployment from '../vercel.json' with { type: 'json' }
@@ -18,6 +19,7 @@ const mime = {
 }
 export async function launch(env = process.env) {
   const config = settings(env)
+  config.auth = providerSettings(env)
   if (config.hosted) throw Error('The development server requires local storage.')
   const database = store(config)
   database.sweepDisk()
@@ -27,7 +29,7 @@ export async function launch(env = process.env) {
     for (const [key, value] of Object.entries(headers)) res.setHeader(key, value)
     const path = req.url.split('?')[0]
     if (path === '/api/work') return work(req, res)
-    const file = path === '/' ? '/index.html' : path
+    const file = ['/', '/auth/callback', '/auth/confirm'].includes(path) ? '/index.html' : path
     if (req.method === 'GET' && /^\/(assets\/)?[\w.-]+$/.test(file) && mime[extname(file)]) {
       try {
         const bytes = await readFile(join('dist', file))

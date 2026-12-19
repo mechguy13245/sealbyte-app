@@ -1,6 +1,7 @@
-import { settings, session, mac } from '../lib/config.js'
+import { settings, mac } from '../lib/config.js'
 import { workspace } from '../lib/service.js'
-import { fail } from '../lib/storage.js'
+import { accounts, providerSettings } from '../lib/accounts.js'
+import { fail, store } from '../lib/storage.js'
 import { MODEL } from '../lib/model.js'
 
 function reply(res, status, data) {
@@ -40,7 +41,18 @@ async function body(req) {
 }
 
 export function createHandler(config, options) {
-  const jobs = workspace(config, options)
+  const database = options?.database || store(config)
+  const jobs = workspace(config, { ...options, database })
+  const identity = accounts(config, database, options?.providerFactory)
+  const accountActions = new Set([
+    'makeKey',
+    'restoreKey',
+    'getDraft',
+    'saveDraft',
+    'authStart',
+    'authFinish',
+    'signOut',
+  ])
   return async (req, res) => {
     try {
       if (req.method === 'GET')
@@ -54,12 +66,20 @@ export function createHandler(config, options) {
       if (req.method !== 'POST') return reply(res, 405, { error: 'POST required.' })
       if (req.headers.origin !== config.origin) fail(403, 'Open the workspace on its official domain.')
       const payload = await body(req)
-      const actor = session(config, req, res, payload.action === 'list')
+      const ctx = await identity.identify(req, res, payload)
+      const { actor, scope, profile } = ctx
+      if (!actor && payload.action !== 'verify') fail(403, 'Session ended. Reload to open a workspace.')
+      if (payload.action !== 'list' && (profile || payload.workspace) && payload.workspace !== scope)
+        fail(409, 'The active workspace changed. Reload before continuing.')
       const ip = config.hosted
         ? req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip']
         : req.socket.remoteAddress
       const network = mac(config, 'limit', String(ip))
+      if (accountActions.has(payload.action))
+        return reply(res, 200, await identity.action(ctx, payload, res, () => jobs.rate(network)))
       const result = await jobs.request(payload.action, payload, actor, network)
+      if (payload.action === 'list')
+        Object.assign(result, { profile, workspace: scope, methods: config.auth?.enabled ?? [] })
       reply(res, 200, result)
     } catch (error) {
       if ([400, 403, 404, 409, 413, 415, 429, 503].includes(error.status))
@@ -75,6 +95,7 @@ export default async function work(req, res) {
   try {
     if (!handler) {
       const config = settings()
+      config.auth = providerSettings(process.env)
       let schedule
       if (process.env.INNGEST_SIGNING_KEY && process.env.INNGEST_EVENT_KEY) {
         const { scheduler } = await import('../lib/recovery.js')

@@ -1,0 +1,234 @@
+import { useState } from 'react'
+import { KeyRound, LogOut } from 'lucide-react'
+import { call } from './api.js'
+import { Button, localDate, Problem, SessionInfo, useTask } from './kit.jsx'
+
+function restart(route = 'new') {
+  window.history.replaceState(null, '', '/#' + route)
+  window.location.reload()
+}
+
+// A callback code belongs only to this window and is consumed once, off the URL.
+export function callback() {
+  const method = { '/auth/callback': 'google', '/auth/confirm': 'email' }[location.pathname]
+  if (!method) return null
+  const code = new URLSearchParams(location.search).get('code')
+  window.history.replaceState(null, '', '/')
+  return { method, code }
+}
+
+export default function Account({ session, close, currentDraft, sync }) {
+  const { busy, error, task } = useTask()
+  const [mode, setMode] = useState('')
+  const [email, setEmail] = useState('')
+  const [key, setKey] = useState('')
+  const [copied, setCopied] = useState(false)
+  const saved = session?.profile
+  const methods = session?.methods || []
+  const generated = mode === 'generated'
+  async function createKey() {
+    if (saved && !window.confirm('Replace the recovery key and sign out other devices?')) return
+    if (saved) await sync.flush()
+    const { key } = await call('makeKey', !saved && currentDraft ? { draft: currentDraft } : {})
+    setKey(key)
+    setMode('generated')
+    if (!saved && currentDraft) {
+      await call('list', { history: false })
+      await call('saveDraft', { draft: currentDraft, version: null })
+    }
+  }
+  async function restore() {
+    if (
+      currentDraft &&
+      !window.confirm('Switch workspaces and discard the unfinished notes in this tab?')
+    )
+      return
+    if (mode === 'key') {
+      await call('restoreKey', { key: key.trim() })
+      restart('history')
+    } else {
+      const { url } = await call('authStart', { method: mode, email: email.trim() })
+      if (url) window.location.assign(url)
+      else setMode('sent')
+    }
+  }
+  return (
+    <SessionInfo
+      saved={saved || generated}
+      close={() => {
+        if (!busy) generated ? restart() : close()
+      }}
+    >
+      <div className="account-options stack">
+        <Problem message={error} />
+        {generated ? (
+          <>
+            <h3>Keep your recovery key</h3>
+            <p>
+              Save this key in a password manager. Anyone with it can open this workspace for 30 days.
+              You’ll only see the key once.
+            </p>
+            <label className="field">
+              Recovery key
+              <textarea
+                aria-label="Recovery key"
+                rows={3}
+                readOnly
+                value={key}
+                onFocus={(e) => e.target.select()}
+              />
+            </label>
+            <div className="account-actions">
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  task('copy', async () => {
+                    try {
+                      await navigator.clipboard.writeText(key)
+                      setCopied(true)
+                    } catch {
+                      throw Error('Select and copy the key above.')
+                    }
+                  })
+                }
+              >
+                {copied ? 'Copied' : 'Copy key'}
+              </Button>
+              <Button disabled={!!busy} onClick={() => restart()}>
+                I saved my key
+              </Button>
+            </div>
+          </>
+        ) : saved ? (
+          <>
+            <strong>{saved.email || 'Saved workspace'}</strong>
+            <p>
+              Your new review draft syncs automatically. {saved.method === 'key' ? 'Key' : 'Session'}{' '}
+              expires {localDate(saved.expiresAt)}.
+            </p>
+            <div className="account-actions">
+              <Button
+                icon={LogOut}
+                variant="secondary"
+                disabled={!!busy}
+                onClick={() =>
+                  task('exit', async () => {
+                    await sync.flush()
+                    await call('signOut')
+                    restart()
+                  })
+                }
+              >
+                Sign out
+              </Button>
+              {saved.method === 'key' && (
+                <Button variant="text" disabled={!!busy} onClick={() => task('make', createKey)}>
+                  Replace recovery key
+                </Button>
+              )}
+            </div>
+          </>
+        ) : mode === 'sent' ? (
+          <p role="status">
+            Check your inbox. Open the newest sign-in link in this browser within 15 minutes.
+          </p>
+        ) : mode === 'key' || mode === 'email' ? (
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              task('restore', restore)
+            }}
+          >
+            {mode === 'key' ? (
+              <label className="field">
+                Recovery key
+                <input
+                  type="password"
+                  autoComplete="off"
+                  required
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                />
+              </label>
+            ) : (
+              <label className="field">
+                Email address
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+            )}
+            <p className="fine">
+              This opens a separate workspace. Your private reviews stay in this browser.
+            </p>
+            <div className="account-actions">
+              <Button type="submit" loading={busy === 'restore'}>
+                {mode === 'key' ? 'Open workspace' : 'Email me a link'}
+              </Button>
+              <Button variant="text" onClick={() => setMode('')}>
+                Back
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <strong>Return from another device</strong>
+            <p>
+              Save your current reviews with a recovery key. Your new review draft will autosave to
+              encrypted storage for 30 days. External AI sharing always needs fresh permission.
+            </p>
+            <div className="account-actions">
+              <Button
+                icon={KeyRound}
+                disabled={!session || !!busy}
+                loading={busy === 'make'}
+                onClick={() => task('make', createKey)}
+              >
+                Save workspace
+              </Button>
+              <Button variant="text" disabled={!!busy} onClick={() => setMode('key')}>
+                Use a recovery key
+              </Button>
+            </div>
+            {!!methods.length && (
+              <>
+                <p>Or sign in to a separate account. These private reviews stay in this browser.</p>
+                <div className="account-actions">
+                  {methods.includes('google') && (
+                    <Button
+                      variant="secondary"
+                      disabled={!!busy}
+                      onClick={() =>
+                        task('google', async () => {
+                          if (
+                            currentDraft &&
+                            !window.confirm('Sign in and discard unfinished notes in this tab?')
+                          )
+                            return
+                          const { url } = await call('authStart', { method: 'google' })
+                          window.location.assign(url)
+                        })
+                      }
+                    >
+                      Continue with Google
+                    </Button>
+                  )}
+                  {methods.includes('email') && (
+                    <Button variant="secondary" disabled={!!busy} onClick={() => setMode('email')}>
+                      Sign in with email
+                    </Button>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </SessionInfo>
+  )
+}

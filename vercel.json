@@ -2,6 +2,10 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/auth/callback", "destination": "/index.html" },
+    { "source": "/auth/confirm", "destination": "/index.html" }
+  ],
   "functions": {
     "api/*.js": {
       "maxDuration": 120,
@@ -26,7 +30,7 @@
         },
         {
           "key": "Referrer-Policy",
-          "value": "same-origin"
+          "value": "no-referrer"
         },
         {
           "key": "Permissions-Policy",

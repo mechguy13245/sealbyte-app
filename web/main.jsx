@@ -13,13 +13,15 @@ import {
   UserRoundCheck,
 } from 'lucide-react'
 import { call } from './api.js'
+import Account, { callback } from './Account.jsx'
+import { draftSync } from './draft.js'
 import {
   Badge,
   Brand,
   Button,
   Loading,
   Problem,
-  SessionInfo,
+  stages,
   dialogTrigger,
   localDate,
   useTask,
@@ -29,7 +31,7 @@ import Review from './Review.jsx'
 import { Report, Verify } from './Report.jsx'
 import './style.css'
 
-function Header({ route }) {
+function Header({ route, session, drafts, sync }) {
   const [showInfo, setShowInfo] = useState(false)
   const current = route === 'review' ? 'history' : route === 'reassess' ? 'new' : route
   return (
@@ -50,35 +52,93 @@ function Header({ route }) {
         </nav>
         <button className="session-info" {...dialogTrigger(() => setShowInfo(true))}>
           <LockKeyhole size={14} />
-          Private session
+          {session?.profile ? 'My workspace' : 'Private session'}
         </button>
-        {showInfo && <SessionInfo close={() => setShowInfo(false)} />}
+        {showInfo && (
+          <Account
+            session={session}
+            close={() => setShowInfo(false)}
+            currentDraft={drafts.current.get('new')?.current?.draft}
+            sync={sync}
+          />
+        )}
       </div>
     </header>
   )
 }
 
-function Archive({ records }) {
+function Archive({ records, saved }) {
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('')
+  const filtered = records.filter(
+    (row) =>
+      (!status || row.status === status) &&
+      [row.title, row.revision, stages[row.status], row.role].some((value) =>
+        value?.toLowerCase().includes(query.trim().toLowerCase()),
+      ),
+  )
+
   return (
     <>
       <div className="heading">
         <div>
           <h1>Review history</h1>
-          <p>Reviews accessible to this browser profile are retained for 30 days.</p>
+          <p>Reviews in {saved ? 'this workspace' : 'this browser profile'} are retained for 30 days.</p>
         </div>
         <a className="btn primary" href="#new">
           <Plus size={17} />
           New review
         </a>
       </div>
+      {!!records.length && (
+        <div className="archive-tools">
+          <label className="field">
+            Search reviews
+            <input
+              type="search"
+              value={query}
+              placeholder="Title, revision or reviewer role"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <label className="field">
+            Review status
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="">All statuses</option>
+              {Object.entries(stages).map(([key, value]) => (
+                <option key={key} value={key}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="fine" role="status">
+            {filtered.length} of {records.length}
+          </span>
+        </div>
+      )}
       <section className="panel archive">
+        {!!records.length && !filtered.length && (
+          <div className="pane stack">
+            <h2>No matching reviews</h2>
+            <Button
+              variant="text"
+              onClick={() => {
+                setQuery('')
+                setStatus('')
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )}
         {!records.length && (
           <div className="pane stack">
             <h2>No reviews in this session</h2>
             <p>Add evidence to run your first review or use a peer invitation to join one.</p>
           </div>
         )}
-        {records.map((row) => (
+        {filtered.map((row) => (
           <a href={'#review/' + row.id} className="archive-row" key={row.id}>
             <div>
               <strong>{row.title}</strong>
@@ -97,7 +157,7 @@ function Archive({ records }) {
   )
 }
 
-function Invitation({ id, token, onJoined }) {
+function Invitation({ id, token, onJoined, saved }) {
   const { busy, task, error } = useTask()
   return (
     <div className="center-card panel pane stack">
@@ -108,8 +168,9 @@ function Invitation({ id, token, onJoined }) {
         decisions. Use a different browser profile from the lead.
       </p>
       <p className="fine">
-        This one-use invitation binds access to this browser profile. Clearing cookies can end that
-        access.
+        {saved
+          ? 'This one-use invitation binds access to your saved workspace.'
+          : 'This one-use invitation binds access to this browser profile. Clearing cookies can end that access.'}
       </p>
       <Problem message={error} />
       <Button
@@ -128,7 +189,7 @@ function Invitation({ id, token, onJoined }) {
   )
 }
 
-function Screen({ hash, openRecord, entry, draftRef }) {
+function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
   const [route, id, token] = hash.split('/')
   const { task, busy, error } = useTask()
   // Create and join already ran in this session. Begin analysis without reloading history.
@@ -136,6 +197,16 @@ function Screen({ hash, openRecord, entry, draftRef }) {
   const load = () =>
     task('load', async () => {
       const session = await call('list', { history: route === 'history' })
+      setSession(session)
+      if (auth.current) {
+        const data = auth.current
+        auth.current = null
+        await call('authFinish', data)
+        window.location.replace('/#history')
+        window.location.reload()
+        return
+      }
+      if (session.profile && route === 'new') await sync.load(draftRef)
       if ((route === 'report' || route === 'invite') && (!id || !token)) {
         throw Error('This address is incomplete. Open the original private link from the lead reviewer.')
       }
@@ -168,6 +239,7 @@ function Screen({ hash, openRecord, entry, draftRef }) {
       return (
         <Intake
           draftRef={draftRef}
+          onDraftChange={route === 'new' && loaded.session.profile ? sync.change : undefined}
           session={loaded.session}
           previous={loaded.previous}
           onCreated={(record) => openRecord(record, record.status === 'queued')}
@@ -176,9 +248,16 @@ function Screen({ hash, openRecord, entry, draftRef }) {
     case 'review':
       return <Review id={id} entry={entry} />
     case 'history':
-      return <Archive records={loaded.session.records} />
+      return <Archive records={loaded.session.records} saved={loaded.session.profile} />
     case 'invite':
-      return <Invitation id={id} token={token} onJoined={(record) => openRecord(record, false)} />
+      return (
+        <Invitation
+          saved={loaded.session.profile}
+          id={id}
+          token={token}
+          onJoined={(record) => openRecord(record, false)}
+        />
+      )
     case 'report':
       return <Report {...loaded.edition} />
     case 'verify':
@@ -212,6 +291,11 @@ function unsavedReview() {
 }
 
 function App() {
+  const [session, setSession] = useState(null)
+  const [initialCallback] = useState(callback)
+  const auth = useRef(initialCallback)
+  const [notice, setNotice] = useState(null)
+  const [sync] = useState(() => draftSync((text, failed = false) => setNotice({ text, failed })))
   const [page, setPage] = useState(() => ({ hash: currentHash() }))
   const active = useRef(page)
   const target = useRef(null)
@@ -222,7 +306,7 @@ function App() {
   if (isIntake && !drafts.current.has(page.hash)) drafts.current.set(page.hash, { current: null })
   useEffect(() => {
     const beforeUnload = (event) => {
-      if (!unsavedReview()) return
+      if (!unsavedReview() && !document.querySelector('[data-sync-pending]')) return
       event.preventDefault()
       event.returnValue = true
     }
@@ -263,9 +347,21 @@ function App() {
   }
   return (
     <>
-      <Header route={page.hash.split('/')[0]} />
+      <Header route={page.hash.split('/')[0]} session={session} drafts={drafts} sync={sync} />
       <main className="wrap" id="main" tabIndex={-1}>
+        {!!notice?.text && (page.hash === 'new' || notice.failed || notice.text === 'Saving draft…') && (
+          <div
+            className={'sync-status' + (notice.failed ? ' failed' : '')}
+            role="status"
+            data-sync-pending={notice.text === 'Saving draft…' || undefined}
+          >
+            {notice.text}
+          </div>
+        )}
         <Screen
+          setSession={setSession}
+          sync={sync}
+          auth={auth}
           key={page.hash}
           {...page}
           draftRef={drafts.current.get(page.hash)}

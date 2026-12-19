@@ -104,7 +104,8 @@ function Snapshot({ record, open }) {
             </dd>
             {record.reasoning && info?.generated && (
               <dd>
-                {info.excerpts} excerpts sent · {info.reviewed} critiques applied
+                {info.excerpts} {info.excerpts === 1 ? 'excerpt' : 'excerpts'} sent · {info.reviewed}{' '}
+                {info.reviewed === 1 ? 'critique' : 'critiques'} applied
                 {info.rejected > 0 && ` · ${info.rejected} rejected`}
               </dd>
             )}
