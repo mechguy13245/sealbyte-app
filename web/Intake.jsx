@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
   Check,
+  ChevronDown,
   CircleHelp,
   Cpu,
   FileText,
@@ -9,12 +10,15 @@ import {
   LockKeyhole,
   Paperclip,
   Plus,
+  Trash2,
   UploadCloud,
   X,
   Zap,
 } from 'lucide-react'
 import { call } from './api.js'
+import { detectRelease, documentTypes, inspectSource } from './intake-detection.js'
 import { Button, Modal, Problem, Signal, dialogTrigger, useTask } from './kit.jsx'
+import './intake.css'
 
 const limits = { count: 8, length: 32000 }
 const formats = ['.txt', '.md', '.csv', '.json']
@@ -96,12 +100,131 @@ function Depth({ mode, setMode, disabled }) {
           <span className="radio" aria-hidden="true" />
         </label>
       ))}
-      <p className="fine">
+      <details className="coverage fine">
+        <summary>
+          What gets checked <ChevronDown size={15} />
+        </summary>
         {mode === 'standard'
           ? 'Release identity, validation, sign-off, review scope, change history and open work.'
           : 'Release identity, validation and sign-off.'}
-      </p>
+      </details>
     </fieldset>
+  )
+}
+
+function TypeField({ detected, value, onChange, disabled }) {
+  return (
+    <label className="type-field">
+      <span>Document type</span>
+      <select
+        aria-label="Document type"
+        value={value || ''}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">Auto · {detected.line ? detected.value : 'Other'}</option>
+        {documentTypes.map((kind) => (
+          <option key={kind}>{kind}</option>
+        ))}
+      </select>
+      <span className="fine">
+        {value ? 'Draft label only' : detected.line && 'From line ' + detected.line}
+      </span>
+    </label>
+  )
+}
+
+function origin(hint) {
+  return hint.name + ' · line ' + hint.line
+}
+
+function ReleaseField({
+  field,
+  label,
+  value,
+  suggestions,
+  manual,
+  previous,
+  disabled,
+  onChange,
+  hasEvidence,
+}) {
+  const input = useRef(null)
+  const hint = suggestions.length === 1 ? suggestions[0] : null
+  const matched = manual && suggestions.find((item) => item.value === value)
+  const ambiguous = !manual && !previous && suggestions.length > 1
+  const describe = 'origin-' + field
+  function choose(next) {
+    onChange(next)
+    input.current.focus()
+  }
+  return (
+    <div className="release-field">
+      <label className="field">
+        {label}
+        <input
+          ref={input}
+          name={field}
+          value={value}
+          placeholder={field === 'title' ? 'Project or release name' : 'Commit, tag or version'}
+          onChange={(event) => onChange(event.target.value)}
+          aria-describedby={describe}
+          disabled={disabled}
+          minLength={field === 'title' ? 2 : 3}
+          required
+          spellCheck="false"
+        />
+      </label>
+      <div className="origin fine" id={describe}>
+        {manual || previous ? (
+          <>
+            <span>
+              {!manual
+                ? 'From the previous review'
+                : matched
+                  ? 'Matches ' + origin(matched)
+                  : 'Manual entry'}
+            </span>
+            {manual && (
+              <button type="button" disabled={disabled} onClick={() => choose(null)}>
+                {previous
+                  ? 'Use previous title'
+                  : hint && !matched
+                    ? 'Use ' + hint.value
+                    : 'Detect automatically'}
+              </button>
+            )}
+          </>
+        ) : hint ? (
+          <span>
+            {hint.fallback ? 'Based on the revision in ' : 'Detected from '}
+            {origin(hint)}
+          </span>
+        ) : ambiguous ? (
+          <span>Multiple matches. Choose one or type your own.</span>
+        ) : hasEvidence ? (
+          <span>No clear match. Enter {field === 'title' ? 'a title' : 'the exact revision'}.</span>
+        ) : null}
+      </div>
+      {ambiguous && (
+        <div className="matches">
+          {suggestions.slice(0, 4).map((item) => (
+            <button
+              type="button"
+              key={item.value}
+              disabled={disabled}
+              onClick={() => choose(item.value)}
+            >
+              {item.value}
+              <span className="fine">{origin(item)}</span>
+            </button>
+          ))}
+          {suggestions.length > 4 && (
+            <span className="fine">Showing 4 of {suggestions.length} matches</span>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -112,6 +235,11 @@ function edit(doc, update) {
         Source name
         <input required value={doc.name} onChange={(e) => update({ ...doc, name: e.target.value })} />
       </label>
+      <TypeField
+        detected={inspectSource(doc).type}
+        value={doc.type}
+        onChange={(type) => update({ ...doc, type })}
+      />
       <label className="field">
         Document text
         <textarea
@@ -125,28 +253,26 @@ function edit(doc, update) {
   )
 }
 
-export default function Intake({ session, previous, onCreated, draftRef }) {
-  const [draft, setDraft] = useState(() => ({
-    title: previous?.title || '',
-    revision: '',
-    docs: [],
-    text: '',
-    name: '',
-    mode: 'standard',
-    ...draftRef?.current?.draft,
-  }))
+const emptyDraft = { title: '', revision: '', docs: [], text: '', name: '', type: '', mode: 'standard' }
+
+export default function Intake({ session, previous, onCreated, draftRef, onDraftChange }) {
+  const [draft, setDraft] = useState(() =>
+    draftRef?.current?.draft ? { ...emptyDraft, ...draftRef.current.draft } : emptyDraft,
+  )
   const { docs, text, name, mode } = draft
   const update = (changes) => setDraft((current) => ({ ...current, ...changes }))
   // Keep retry information across a trip to History. Consent is always fresh.
   const submission = useRef(draftRef?.current?.submission?.current ?? null)
   useLayoutEffect(() => {
-    if (draftRef) draftRef.current = { draft, submission }
+    if (draftRef) draftRef.current = draft === emptyDraft ? null : { draft, submission }
+    if (draft !== emptyDraft) onDraftChange?.(draft)
   }, [draftRef, draft])
   const [modal, setModal] = useState(null)
-  const [editing, setEditing] = useState(null)
   const [drag, setDrag] = useState(false)
-  const [allowExternal, setAllowExternal] = useState(false)
+  const [sharing, setSharing] = useState('off')
   const mastra = session.gateway === 'Mastra'
+  const allowExternal = !!session.generationAvailable && sharing !== 'off'
+  const reasoning = mastra && allowExternal && sharing === 'review'
   const picker = useRef(null)
   const input = useRef(null)
   const lastSource = useRef(null)
@@ -157,16 +283,43 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
     if (!target || busy) return
     focusAfterChange.current = null
     target.current?.focus()
-  }, [docs, busy])
+  }, [draft, busy, modal])
 
   function withNote(sources) {
     if (!text.trim()) return sources
-    return [...sources, { name: name.trim() || automaticName(sources), text }]
+    return [...sources, { name: name.trim() || automaticName(sources), text, type: draft.type }]
   }
 
   const length = docs.reduce((sum, d) => sum + d.text.length, 0) + text.length
-  const next = withNote(docs)
+  const next = useMemo(() => withNote(docs), [docs, text, name, draft.type])
   const count = next.length
+  const detected = useMemo(() => detectRelease(next), [next])
+  const { revisions, types } = detected
+  // Persist overrides only. Suggestions follow edits, removals and pending notes.
+  const titleManual = !!draft.title || draft.manualTitle
+  const revisionManual = !!draft.revision || draft.manualRevision
+  const revisionValue = revisionManual
+    ? draft.revision
+    : revisions.length === 1
+      ? revisions[0].value
+      : ''
+  // A generic title based on the detected tag is misleading after a correction.
+  const titles = detected.titles.filter(
+    (hint) => !hint.fallback || revisionValue === revisions[0]?.value,
+  )
+  const titleValue = titleManual
+    ? draft.title
+    : previous?.title || (titles.length === 1 ? titles[0].value : '')
+  function clear() {
+    submission.current = null
+    if (draftRef) draftRef.current = null
+    setError('')
+    setSharing('off')
+    setModal(null)
+    focusAfterChange.current = input
+    setDraft(emptyDraft)
+    onDraftChange?.(null)
+  }
 
   function validate(documents) {
     if (!documents.length) return 'Add release evidence by pasting notes or attaching a document.'
@@ -190,7 +343,7 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
     if (problem) return setError(problem)
     setError('')
     focusAfterChange.current = next.length === limits.count ? lastSource : input
-    update({ docs: next, name: '', text: '' })
+    update({ docs: next, name: '', text: '', type: '' })
   }
   function addFiles(files) {
     if (!files.length || busy) return
@@ -219,8 +372,8 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
   }
   function submit(event) {
     event.preventDefault()
-    const title = draft.title.trim()
-    const revision = draft.revision.trim()
+    const title = titleValue.trim()
+    const revision = revisionValue.trim()
     task('create', async () => {
       if (title.length < 2 || revision.length < 3)
         throw Error('Use at least two characters for the title and three for the revision.')
@@ -234,7 +387,8 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
         title,
         revision,
         mode,
-        documents: next,
+        documents: next.map(({ name, text }) => ({ name, text })),
+        ...(reasoning ? { reasoning: true } : {}),
         allowExternal,
         ...(allowExternal && mastra ? { gateway: session.gateway, editor: session.generator } : {}),
         ...(previous ? { previousId: previous.id } : {}),
@@ -245,7 +399,10 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
         submission.current = { requestId: crypto.randomUUID(), fingerprint }
       const { record } = await call('create', { ...payload, requestId: submission.current.requestId })
       // A delayed save must never clear a newer draft opened in this tab.
-      if (draftRef?.current?.draft === draft) draftRef.current = null
+      if (!draftRef || draftRef.current?.draft === draft) {
+        if (draftRef) draftRef.current = null
+        onDraftChange?.(null)
+      }
       onCreated(record)
     })
   }
@@ -257,7 +414,7 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
           <p>
             {previous
               ? 'New evidence and fresh decisions are required for this revision.'
-              : 'Turn release evidence into cited observations and follow-up questions.'}
+              : 'Add evidence for one release. Check the details we find, then run your review.'}
           </p>
         </div>
         <Button variant="text" icon={CircleHelp} {...dialogTrigger(() => setModal('help'))}>
@@ -274,40 +431,12 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
       )}
       <form onSubmit={submit} onInput={() => setError('')} className="layout intake" aria-busy={!!busy}>
         <div className="panel source-panel">
-          <div className="pane">
-            <h2>Release details</h2>
-            <div className="input-pair">
-              <label className="field">
-                Review title
-                <input
-                  name="title"
-                  placeholder="Project or release name"
-                  value={draft.title}
-                  onChange={(event) => update({ title: event.target.value })}
-                  disabled={!!busy}
-                  minLength={2}
-                  required
-                />
-              </label>
-              <label className="field">
-                Revision
-                <input
-                  name="revision"
-                  placeholder="Commit or version"
-                  value={draft.revision}
-                  onChange={(event) => update({ revision: event.target.value })}
-                  disabled={!!busy}
-                  minLength={3}
-                  required
-                  spellCheck="false"
-                />
-              </label>
-            </div>
-          </div>
           <div className="pane evidence">
             <div className="row between">
               <h2>Evidence</h2>
-              <span className="mono meta">{count} / 8 sources</span>
+              <span className="mono meta" aria-live="polite" aria-atomic="true">
+                {count} / 8 sources
+              </span>
             </div>
             <p>Use change records, test summaries, approvals or prior audit notes.</p>
             {docs.map((doc, i) => (
@@ -317,13 +446,16 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
                   ref={i === docs.length - 1 ? lastSource : null}
                   className="doc-open"
                   disabled={!!busy}
-                  {...dialogTrigger(() => {
-                    setEditing(doc)
-                    setModal(i)
-                  })}
+                  {...dialogTrigger(() => setModal(i))}
                 >
                   <FileText size={17} />
-                  <span>{doc.name}</span>
+                  <span>
+                    {doc.name}
+                    <span className="source-kind fine">
+                      {doc.type || types[i].value}
+                      {doc.type ? ' · manual' : types[i].line ? ' · line ' + types[i].line : ''}
+                    </span>
+                  </span>
                   <small>{chars(doc.text.length)} characters</small>
                 </button>
                 <button
@@ -361,11 +493,11 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
                   ref={input}
                   aria-label="Evidence notes"
                   name="notes"
-                  rows={6}
+                  rows={5}
                   value={text}
                   disabled={!!busy}
                   onChange={(e) => update({ text: e.target.value })}
-                  placeholder="Paste evidence here or drop files…"
+                  placeholder="Paste release evidence or drop files here…"
                 />
                 {drag && (
                   <div className="drop">
@@ -374,23 +506,32 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
                   </div>
                 )}
                 {text.trim() && (
-                  <div className="note-name row">
-                    <input
-                      aria-label="Source name"
-                      placeholder={automaticName(docs)}
-                      value={name}
+                  <>
+                    <div className="note-name row">
+                      <input
+                        aria-label="Source name"
+                        placeholder={automaticName(docs)}
+                        value={name}
+                        disabled={!!busy}
+                        onChange={(e) => update({ name: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                          e.preventDefault()
+                          if (!busy) addNote()
+                        }}
+                      />
+                      <Button variant="text" onClick={addNote} icon={Plus} disabled={!!busy}>
+                        Add note
+                      </Button>
+                    </div>
+                    <TypeField
+                      detected={types.at(-1)}
+                      value={draft.type}
+                      onChange={(type) => update({ type })}
                       disabled={!!busy}
-                      onChange={(e) => update({ name: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-                        e.preventDefault()
-                        if (!busy) addNote()
-                      }}
                     />
-                    <Button variant="text" onClick={addNote} icon={Plus} disabled={!!busy}>
-                      Add note
-                    </Button>
-                  </div>
+                    <span className="fine">This note is included. Use Add note to start another.</span>
+                  </>
                 )}
                 <div className="row between composer-actions">
                   <input
@@ -420,8 +561,49 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
                 </div>
               </div>
             )}
-            <p className="fine">TXT, MD, CSV or JSON · 32,000 characters total</p>
+            <div className="evidence-foot row between">
+              <span className="fine">TXT, MD, CSV or JSON · 32,000 characters total</span>
+              {(draft !== emptyDraft || allowExternal) && (
+                <Button
+                  variant="text"
+                  icon={Trash2}
+                  className="danger-link"
+                  disabled={!!busy}
+                  {...dialogTrigger(() => setModal('clear'))}
+                >
+                  Clear draft
+                </Button>
+              )}
+            </div>
             <Problem message={error} />
+          </div>
+          <div className="pane confirm-release">
+            <h2>Confirm release details</h2>
+            <div className="input-pair">
+              <ReleaseField
+                field="title"
+                label="Review title"
+                suggestions={titles}
+                value={titleValue}
+                manual={titleManual}
+                previous={previous}
+                disabled={!!busy}
+                hasEvidence={!!count}
+                onChange={(title) => update({ title: title ?? '', manualTitle: title !== null })}
+              />
+              <ReleaseField
+                field="revision"
+                label="Revision"
+                suggestions={revisions}
+                value={revisionValue}
+                manual={revisionManual}
+                disabled={!!busy}
+                hasEvidence={!!count}
+                onChange={(revision) =>
+                  update({ revision: revision ?? '', manualRevision: revision !== null })
+                }
+              />
+            </div>
           </div>
         </div>
         <aside className="setup panel">
@@ -437,20 +619,38 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
           <div className="pane">
             <Depth mode={mode} setMode={(mode) => update({ mode })} disabled={!!busy} />
             {session.generationAvailable && (
-              <label className="consent">
-                <input
-                  type="checkbox"
-                  checked={allowExternal}
-                  disabled={!!busy}
-                  onChange={(e) => setAllowExternal(e.target.checked)}
-                />
-                <span>
-                  <strong>External excerpt selection (optional)</strong>
-                  Share candidate excerpts with {session.generator || 'the external model'}
-                  {mastra && ' via Mastra Gateway'}. I confirm this material is nonconfidential and
-                  authorized for sharing.
-                </span>
-              </label>
+              <div className="sharing">
+                <label className="consent">
+                  <input
+                    type="checkbox"
+                    checked={allowExternal}
+                    disabled={!!busy}
+                    onChange={(e) => setSharing(e.target.checked ? 'select' : 'off')}
+                  />
+                  <span>
+                    <strong>External excerpt selection (optional)</strong>
+                    Share candidate excerpts with {session.generator || 'the external model'}
+                    {mastra && ' via Mastra Gateway'}. I confirm this material is nonconfidential and
+                    authorized for sharing.
+                  </span>
+                </label>
+                {mastra && allowExternal && (
+                  <label className="consent extra-consent">
+                    <input
+                      type="checkbox"
+                      checked={reasoning}
+                      disabled={!!busy}
+                      onChange={(e) => setSharing(e.target.checked ? 'review' : 'select')}
+                    />
+                    <span>
+                      <strong>AI evidence review</strong>
+                      Also share selected evidence passages across sources and preliminary findings with{' '}
+                      {session.generator} via Mastra Gateway to propose cited explanations and check
+                      conclusions.
+                    </span>
+                  </label>
+                )}
+              </div>
             )}
             <div className="submit-strip">
               <Button
@@ -466,18 +666,38 @@ export default function Intake({ session, previous, onCreated, draftRef }) {
             <div className="privacy">
               <LockKeyhole size={15} />
               <span aria-live="polite">
-                {allowExternal
-                  ? 'SealByte sends excerpts only when several match the same topic.'
-                  : 'Evidence stays on SealByte. Only submit material you can share for review.'}
+                {reasoning
+                  ? 'Selected passages can be shared even when only one excerpt matches a topic.'
+                  : allowExternal
+                    ? 'SealByte sends excerpts only when several match the same topic.'
+                    : 'Evidence stays on SealByte. Only submit material you can share for review.'}
               </span>
             </div>
           </div>
         </aside>
       </form>
+      {modal === 'clear' && (
+        <Modal title="Clear this draft?" close={() => setModal(null)}>
+          <div className="stack">
+            <p>
+              This removes the evidence and review settings in this draft. Saved reviews stay in your
+              history.
+            </p>
+            <div className="row">
+              <Button variant="secondary" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={clear}>
+                Clear draft
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
       {modal === 'help' && <How close={() => setModal(null)} />}
       {typeof modal === 'number' && (
         <Editor
-          source={editing}
+          source={docs[modal]}
           index={modal}
           docs={docs}
           close={() => setModal(null)}
