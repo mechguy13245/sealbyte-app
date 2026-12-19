@@ -1187,3 +1187,195 @@ test('legacy unrestricted guest, recovery-key, Google and draft flows remain ava
   assert.deepEqual(await google.post('signOut'), { signedOut: true })
   assert.equal((await google.post('list')).profile, null)
 })
+
+// ── Open access for the people a release record is for ──────────────────────
+
+async function signedFlow(h, lead) {
+  let { record } = await lead.post('create', release)
+  ;({ record } = await lead.post('run', { id: record.id, version: record.version }))
+  for (const { id } of record.analysis.observations)
+    ({ record } = await lead.post('decide', {
+      id: record.id,
+      version: record.version,
+      observationId: id,
+      verdict: 'accept',
+    }))
+  return record
+}
+
+test('anyone can request access, and owners see, approve or dismiss the request', async (t) => {
+  const h = await setup(t)
+  const guest = h.browser()
+  await guest.post('list')
+  const ask = {
+    email: 'Dana@Protocol.example',
+    name: 'Dana Ilori',
+    organization: 'Tidewell',
+    topic: 'Upgrade review',
+    note: 'Release v2.4 goes to our Safe signers next week.',
+  }
+  assert.deepEqual(await guest.post('requestAccess', ask), { requested: true })
+  await guest.post('requestAccess', { ...ask, email: 'not-an-email' }, 400)
+  await guest.post('requestAccess', { ...ask, name: ' ' }, 400)
+  // An approved address gets the same answer and leaves no request behind.
+  assert.deepEqual(await guest.post('requestAccess', { ...ask, email: MEMBER }), { requested: true })
+  const owner = await h.signIn()
+  let { requests } = await owner.post('accessList')
+  assert.equal(requests.length, 1)
+  assert.deepEqual(
+    { ...requests[0], id: undefined, createdAt: undefined, updatedAt: undefined },
+    {
+      ...ask,
+      email: 'dana@protocol.example',
+      id: undefined,
+      source: 'app',
+      status: 'pending',
+      createdAt: undefined,
+      updatedAt: undefined,
+    },
+  )
+  // A repeated request updates the pending entry instead of adding another.
+  await guest.post('requestAccess', { ...ask, note: 'Now with the audit report.' })
+  ;({ requests } = await owner.post('accessList'))
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].note, 'Now with the audit report.')
+  await manage(owner, 'approveAccount', { email: ask.email, cohort: 'Tidewell' })
+  ;({ requests } = await owner.post('accessList'))
+  assert.equal(requests[0].status, 'approved')
+  await guest.post('requestAccess', { ...ask, email: 'signer@example.invalid' })
+  ;({ requests } = await owner.post('accessList'))
+  const pending = requests.find((item) => item.status === 'pending')
+  const member = await h.signIn(MEMBER)
+  await member.post('dismissRequest', { id: pending.id, version: 0 }, 403)
+  await manage(owner, 'dismissRequest', { id: pending.id })
+  ;({ requests } = await owner.post('accessList'))
+  assert.equal(requests.find((item) => item.id === pending.id).status, 'dismissed')
+  await manage(owner, 'dismissRequest', { id: pending.id }).catch(() => {})
+  const { version } = await owner.post('accessList')
+  await owner.post('dismissRequest', { id: pending.id, version }, 404)
+})
+
+test('the public website can submit access requests and nothing else', async (t) => {
+  const site = 'https://www.sealbyte.example'
+  const h = await setup(t, { SEALBYTE_WEBSITE_ORIGINS: site })
+  const call = (origin, body, method = 'POST') =>
+    fetch(h.origin + '/api/work', {
+      method,
+      headers: { origin, 'Content-Type': 'application/json' },
+      ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
+    })
+  const preflight = await call(site, null, 'OPTIONS')
+  assert.equal(preflight.status, 204)
+  assert.equal(preflight.headers.get('access-control-allow-origin'), site)
+  assert.equal(preflight.headers.get('access-control-allow-methods'), 'POST')
+  assert.equal((await call('https://attacker.example', null, 'OPTIONS')).status, 403)
+  const request = { action: 'requestAccess', email: 'lead@protocol.example', name: 'Dana Ilori' }
+  const accepted = await call(site, request)
+  assert.equal(accepted.status, 200)
+  assert.deepEqual(await accepted.json(), { requested: true })
+  assert.equal(accepted.headers.get('access-control-allow-origin'), site)
+  assert.equal(accepted.headers.getSetCookie().length, 0)
+  for (const action of ['list', 'verify', 'shared', 'authStart'])
+    assert.equal((await call(site, { action })).status, 403, action)
+  assert.equal((await call('https://attacker.example', request)).status, 403)
+  const owner = await h.signIn()
+  const { requests } = await owner.post('accessList')
+  assert.equal(requests[0].source, 'website')
+  for (let n = 1; n < 10; n++) assert.equal((await call(site, request)).status, 200)
+  const limited = await call(site, request)
+  assert.equal(limited.status, 429)
+  assert.equal(limited.headers.get('access-control-allow-origin'), site)
+})
+
+test('a lead admits one named peer as a reviewer who can review but not start reviews', async (t) => {
+  const h = await setup(t)
+  const lead = await h.signIn(MEMBER)
+  const record = await signedFlow(h, lead)
+  const submit = { id: record.id, version: record.version, name: 'Morgan Lead' }
+  await lead.post('submit', { ...submit, peerEmail: MEMBER }, 400)
+  await lead.post('submit', { ...submit, peerEmail: 'not-an-email' }, 400)
+  const sent = await lead.post('submit', { ...submit, peerEmail: RECIPIENT })
+  assert.ok(sent.token)
+  assert.equal(sent.peer.email, RECIPIENT)
+  assert.equal(sent.peer.admitted, false)
+  const admission = new URL(sent.peer.url).hash.slice('#welcome/'.length)
+  const peer = h.browser()
+  await peer.post('list')
+  const info = await peer.post('invitationInfo', { token: admission })
+  assert.equal(info.destination, 'invite')
+  assert.equal(info.kind, 'peer')
+  assert.equal(info.invitedBy, MEMBER)
+  // The admission link works only for the named Google account.
+  const intruder = h.browser()
+  await intruder.post('list')
+  await intruder.post('authStart', { method: 'google', invitation: admission })
+  await intruder.post('authFinish', { method: 'google', code: h.provider.code(OTHER) }, 403)
+  await peer.post('authStart', { method: 'google', invitation: admission })
+  const finished = await peer.post('authFinish', { method: 'google', code: h.provider.code(RECIPIENT) })
+  assert.equal(finished.returnTo, 'invite/' + record.id + '/' + sent.token)
+  const session = await peer.post('list')
+  assert.equal(session.access.role, 'reviewer')
+  assert.equal(session.access.reviewer, true)
+  assert.equal(session.access.allowed, true)
+  const joined = await peer.post('join', { id: record.id, token: sent.token })
+  assert.equal(joined.record.role, 'peer')
+  const blocked = await peer.send('create', release)
+  assert.equal(blocked.status, 403)
+  assert.match(blocked.data.error, /review releases you are invited to/)
+  const signed = await peer.post('sign', {
+    id: record.id,
+    version: joined.record.version,
+    name: 'Riley Peer',
+  })
+  assert.equal(signed.record.status, 'signed')
+  const owner = await h.signIn()
+  const list = await owner.post('accessList')
+  const reviewer = list.members.find((member) => member.email === RECIPIENT)
+  assert.equal(reviewer.role, 'reviewer')
+  assert.equal(reviewer.source, 'peer')
+  const entry = list.invitations.find((item) => item.email === RECIPIENT)
+  assert.equal(entry.kind, 'peer')
+  assert.equal(entry.invitedBy, MEMBER)
+  assert.ok(list.audit.some((item) => item.action === 'peerInvitationCreated'))
+  // An owner can grant the reviewer a full workspace.
+  await manage(owner, 'approveAccount', { email: RECIPIENT })
+  assert.equal((await peer.post('list')).access.role, 'member')
+  // A peer who already has access needs no admission link.
+  const second = await signedFlow(h, lead)
+  const again = await lead.post('submit', {
+    id: second.id,
+    version: second.version,
+    name: 'Morgan Lead',
+    peerEmail: OWNER,
+  })
+  assert.deepEqual(again.peer, { admitted: true, email: OWNER })
+})
+
+test('a signed report opens from its link without an approved account, until revoked', async (t) => {
+  const h = await setup(t)
+  const lead = await h.signIn(MEMBER)
+  const record = await signedFlow(h, lead)
+  const sent = await lead.post('submit', { id: record.id, version: record.version, name: 'Morgan Lead' })
+  const peer = await h.signIn(OWNER)
+  const joined = await peer.post('join', { id: record.id, token: sent.token })
+  const signed = await peer.post('sign', {
+    id: record.id,
+    version: joined.record.version,
+    name: 'Riley Peer',
+  })
+  await lead.post('share', { id: record.id, version: signed.record.version, days: 5 }, 400)
+  const shared = await lead.post('share', { id: record.id, version: signed.record.version, days: 7 })
+  const lifetime = Date.parse(shared.record.shareExpiresAt) - Date.now()
+  assert.ok(lifetime > 6.9 * 24 * HOUR && lifetime <= 7 * 24 * HOUR, 'a seven-day link')
+  const stranger = h.browser()
+  const session = await stranger.post('list')
+  assert.equal(session.access.allowed, false)
+  const edition = await stranger.post('shared', { id: record.id, token: shared.token })
+  assert.equal(edition.report.title, release.title)
+  assert.ok(edition.signed.signature)
+  assert.ok(Array.isArray(edition.report.sources))
+  await stranger.post('shared', { id: record.id, token: 'x'.repeat(43) }, 404)
+  await stranger.post('get', { id: record.id }, 403)
+  await lead.post('unshare', { id: record.id, version: shared.record.version })
+  await stranger.post('shared', { id: record.id, token: shared.token }, 404)
+})

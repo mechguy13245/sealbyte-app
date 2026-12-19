@@ -363,7 +363,6 @@ test('restricted guests cannot access review data, key actions or email sign-in'
     'run',
     'remove',
     'join',
-    'shared',
     'recheck',
     'makeKey',
     'restoreKey',
@@ -371,6 +370,8 @@ test('restricted guests cannot access review data, key actions or email sign-in'
     'saveDraft',
   ])
     await guest.post(action, { ...release, documents: [vote], id: randomUUID(), key: 'unused' }, 403)
+  // A signed report link is the reader's access. Without a valid link nothing is revealed.
+  await guest.post('shared', { id: randomUUID(), token: 'x'.repeat(43) }, 404)
   await guest.post('authStart', { method: 'email', email: provider.user.email }, 403)
   await guest.post('authFinish', { method: 'email', code: randomUUID() }, 403)
   assert.deepEqual(provider.starts, [])

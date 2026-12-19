@@ -7,14 +7,23 @@ import { workspaceAccess } from '../lib/access.js'
 import { admission } from '../lib/admission.js'
 import { pilotSummary } from '../lib/pilot.js'
 
-function reply(res, status, data) {
+function reply(res, status, data, headers = {}) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
+    ...headers,
   })
   res.end(JSON.stringify(data))
 }
+// The public website may only submit access requests, without cookies.
+const cors = (origin) => ({
+  'Access-Control-Allow-Origin': origin,
+  'Access-Control-Allow-Methods': 'POST',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Max-Age': '600',
+  Vary: 'Origin',
+})
 // Room for 150,000 characters of evidence after JSON escaping and UTF-8 encoding.
 const limit = 1024 * 1024
 async function body(req) {
@@ -55,7 +64,29 @@ export function createHandler(config, options) {
     'revokeAccount',
     'createInvitation',
     'revokeInvitation',
+    'dismissRequest',
   ])
+  const publicActions = [
+    'list',
+    'authStart',
+    'authFinish',
+    'signOut',
+    'verify',
+    'invitationInfo',
+    'requestAccess',
+    // A signed edition is read-only. Its unguessable, expiring token is the access.
+    'shared',
+  ]
+  const networkOf = (req) =>
+    mac(
+      config,
+      'limit',
+      String(
+        config.hosted
+          ? req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip']
+          : req.socket.remoteAddress,
+      ),
+    )
   const accountActions = new Set([
     'makeKey',
     'restoreKey',
@@ -66,7 +97,14 @@ export function createHandler(config, options) {
     'signOut',
   ])
   return async (req, res) => {
+    const website = config.websiteOrigins?.has(req.headers.origin) ? req.headers.origin : null
+    const headers = website ? cors(website) : {}
     try {
+      if (req.method === 'OPTIONS') {
+        if (!website) return reply(res, 403, { error: 'Cross-origin requests are not allowed.' })
+        res.writeHead(204, headers)
+        return res.end()
+      }
       if (req.method === 'GET')
         return reply(res, 200, {
           model: MODEL,
@@ -76,25 +114,32 @@ export function createHandler(config, options) {
           backgroundRecovery: !!options?.schedule,
         })
       if (req.method !== 'POST') return reply(res, 405, { error: 'POST required.' })
-      if (req.headers.origin !== config.origin) fail(403, 'Open the workspace on its official domain.')
+      if (req.headers.origin !== config.origin && !website)
+        fail(403, 'Open the workspace on its official domain.')
       const payload = await body(req)
+      if (website) {
+        if (payload.action !== 'requestAccess') fail(403, 'Open the workspace on its official domain.')
+        await jobs.rate(networkOf(req), 'request')
+        return reply(res, 200, await directory.request({ ...payload, source: 'website' }), headers)
+      }
       const ctx = await identity.identify(req, res, payload)
       const { actor, scope, profile } = ctx
       const access = workspaceAccess(config, profile)
       if (!actor && payload.action !== 'verify') fail(403, 'Session ended. Reload to open a workspace.')
-      if (
-        !access.allowed &&
-        !['list', 'authStart', 'authFinish', 'signOut', 'verify', 'invitationInfo'].includes(
-          payload.action,
-        )
-      )
+      if (!access.allowed && !publicActions.includes(payload.action))
         fail(403, 'Sign in with an approved Google account to use SealByte.')
+      if (access.reviewer && payload.action === 'create')
+        fail(
+          403,
+          'Your account can review releases you are invited to. Ask a SealByte owner for a workspace to start your own reviews.',
+        )
       if (payload.action !== 'list' && (profile || payload.workspace) && payload.workspace !== scope)
         fail(409, 'The active workspace changed. Reload before continuing.')
-      const ip = config.hosted
-        ? req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip']
-        : req.socket.remoteAddress
-      const network = mac(config, 'limit', String(ip))
+      const network = networkOf(req)
+      if (payload.action === 'requestAccess') {
+        await jobs.rate(network, 'request')
+        return reply(res, 200, await directory.request({ ...payload, source: 'app' }))
+      }
       if (payload.action === 'invitationInfo') {
         await jobs.rate(network, 'invitation')
         return reply(res, 200, await directory.invitationInfo(payload.token))
@@ -121,7 +166,30 @@ export function createHandler(config, options) {
         )
       const input =
         payload.action === 'list' && !access.allowed ? { ...payload, history: false } : payload
+      if (payload.action === 'shared') await jobs.rate(network, 'shared')
+      // Validate a named peer before freezing the draft, then admit only that account.
+      const peer =
+        payload.action === 'submit' && payload.peerEmail !== undefined && payload.peerEmail !== ''
+          ? directory.peerEmail(ctx, payload.peerEmail)
+          : null
+      if (peer && access.reviewer) fail(403, 'Only workspace members can invite a peer reviewer.')
       const result = await jobs.request(payload.action, input, actor, network)
+      if (peer && result.token) {
+        try {
+          result.peer = await directory.invitePeer(ctx, {
+            email: peer,
+            returnTo: 'invite/' + result.record.id + '/' + result.token,
+            expiresAt: result.record.inviteExpiresAt,
+          })
+        } catch (error) {
+          result.peer = {
+            email: peer,
+            error: error.status
+              ? error.message
+              : 'Peer access could not be prepared. Replace the invitation to try again.',
+          }
+        }
+      }
       if (payload.action === 'list')
         Object.assign(result, {
           profile,
@@ -132,7 +200,7 @@ export function createHandler(config, options) {
       reply(res, 200, result)
     } catch (error) {
       if ([400, 403, 404, 409, 413, 415, 429, 503].includes(error.status))
-        return reply(res, error.status, { error: error.message })
+        return reply(res, error.status, { error: error.message }, headers)
       console.error('Workspace request failed', error.constructor?.name)
       reply(res, 503, { error: 'Workspace temporarily unavailable. Refresh to check saved work.' })
     }
