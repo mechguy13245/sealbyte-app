@@ -52,11 +52,24 @@ Configure production secrets in the hosting environment. Never commit values or 
 | BLOB_READ_WRITE_TOKEN | Token for the project's private Vercel Blob store |
 | APP_ORIGIN | Override the canonical HTTPS origin if using a custom domain |
 | INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest |
-| AI_MODEL and AI_GATEWAY_API_KEY | Optional hosted excerpt selection through Vercel AI Gateway. Requires explicit consent for each new review |
+| MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5` |
+| SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests |
+| MASTRA_DAILY_LIMIT | Maximum paid request attempts per UTC day across all instances. Defaults to 100 |
+| AI_MODEL and AI_GATEWAY_API_KEY | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured |
 
 Keep recovery copies of keys in an access-controlled secret manager. Changing APP_KEY makes existing records unreadable. Archive trusted public keys before rotating the signing key.
 
-The interactive path works without an external job service or model API. If Inngest is enabled, the event contains a random review identifier. After three minutes it checks for a queued or abandoned built-in run. It checks a busy lease once more two minutes later. Recovery skips completed, failed and external-editor runs. Scheduler delivery is best effort. The external editor can select a verbatim excerpt from a limited set of supported matches. It cannot rewrite a verdict, drop a conflict or sign a report. Candidate excerpts leave the service only when authorized. A provider failure stops that run.
+### Hosted excerpt selection
+
+Apply [the database migration](db/001_gateway_usage.sql) once with a project administrator account. Assign a new random login password to the dedicated `sealbyte_app` role through an authorized database client. Use that role in the runtime pooler URL, with the Supabase project reference after the username and port 6543. Keep the schema private. Never deploy the administrator URL. Install the [Supabase CA](https://supabase.com/docs/guides/platform/ssl-enforcement) as a multiline environment value. TLS certificate and host verification stay enabled.
+
+Supply a project key for [Mastra chat completions](https://mastra.ai/docs/mastra-platform/gateway/api/chat-completions). SealByte checks the returned project header and validates each structured selection against its offered quotes. The platform management token is unnecessary. A partial configuration disables the editor. Each review requires explicit consent to its model and gateway. Changing the project, model or gateway blocks retries of previously authorized reviews.
+
+The private Supabase table stores a UTC date, attempts, completed JSON responses and aggregate token counts. It never receives review content or user identifiers. A request reserves capacity before transmission. Provider failures consume their reservation. A database outage or exhausted allowance stops external selection. Built-in analysis, reading records and signing do not depend on the gateway or database. The daily cap counts requests and does not guarantee a fixed currency budget.
+
+### Recovery
+
+The interactive path works without an external job service or model API. If Inngest is enabled, the event contains a random review identifier. After three minutes it checks for a queued or abandoned built-in run. It checks a busy lease once more two minutes later. Recovery skips completed, failed and external-editor runs. Scheduler delivery is best effort. The external editor receives only supported topics with two or three competing passages. When every topic has at most one eligible passage, no request is sent. It cannot rewrite a verdict, drop a conflict or sign a report. Candidate excerpts leave the service only when authorized. A provider failure stops that run.
 
 ## Verification
 

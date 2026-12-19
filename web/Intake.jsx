@@ -129,6 +129,7 @@ export default function Intake({ session, previous, onCreated }) {
   const [editing, setEditing] = useState(null)
   const [drag, setDrag] = useState(false)
   const [allowExternal, setAllowExternal] = useState(false)
+  const mastra = session.gateway === 'Mastra'
   const picker = useRef(null)
   const input = useRef(null)
   const { task, busy, error, setError } = useTask()
@@ -202,6 +203,7 @@ export default function Intake({ session, previous, onCreated }) {
         mode,
         documents: next,
         allowExternal,
+        ...(allowExternal && mastra ? { gateway: session.gateway, editor: session.generator } : {}),
         ...(previous ? { previousId: previous.id } : {}),
       })
       onCreated(record)
@@ -393,11 +395,14 @@ export default function Intake({ session, previous, onCreated }) {
                 <input
                   type="checkbox"
                   checked={allowExternal}
+                  disabled={!!busy}
                   onChange={(e) => setAllowExternal(e.target.checked)}
                 />
                 <span>
-                  Allow external excerpt selection {session.generator ? 'with ' + session.generator : ''}
-                  . I confirm this material is nonconfidential and authorized for sharing.
+                  <strong>External excerpt selection (optional)</strong>
+                  Share candidate excerpts with {session.generator || 'the external model'}
+                  {mastra && ' via Mastra Gateway'}. I confirm this material is nonconfidential and
+                  authorized for sharing.
                 </span>
               </label>
             )}
@@ -414,9 +419,9 @@ export default function Intake({ session, previous, onCreated }) {
             </div>
             <div className="privacy">
               <LockKeyhole size={15} />
-              <span>
+              <span aria-live="polite">
                 {allowExternal
-                  ? 'SealByte can send candidate excerpts to the selected model.'
+                  ? 'SealByte sends excerpts only when several match the same topic.'
                   : 'Evidence stays on SealByte. Only submit material you can share for review.'}
               </span>
             </div>

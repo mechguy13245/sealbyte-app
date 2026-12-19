@@ -16,7 +16,7 @@ The initial local run of MiniLM-L6-v2 at revision `751bff3` matched 39 of 39 lab
 
 Light review considers release identity, validation, and approval. Standard adds review scope, changes, and outstanding work. The engine ranks passages against two natural-language questions or descriptions per topic. It combines cosine similarity with explicit release identifiers and topic cues. Rules check for denials, provisional language, conflicting outcomes, and separate test suites. A supported observation describes what an entry reports. A gap calls for additional evidence or a disposition. A conflict preserves both excerpts for reconciliation.
 
-The local draft uses attributes from the selected passage. If the operator enables an external editor and the submitter explicitly authorizes it, that editor can select one of up to three complete excerpts per supported topic. Server-side validation enforces exact matches. The editor receives no signing authority and cannot override a gap or suppress a conflict. Submitters must remove confidential material themselves before opting in.
+The local draft uses attributes from the selected passage. If the operator enables an external editor and the submitter explicitly authorizes it, that editor can select one of two or three competing complete excerpts per supported topic. Server-side validation enforces exact matches. The editor receives no signing authority and cannot override a gap or suppress a conflict. Submitters must remove confidential material themselves before opting in.
 
 ## Known limits
 

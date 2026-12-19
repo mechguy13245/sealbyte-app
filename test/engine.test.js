@@ -231,24 +231,20 @@ test('model load or malformed model results fail a review without invented findi
   }
 })
 
-test('the optional editor receives only matched passages, on explicit consent', async () => {
-  const lines = [
-    full[0] +
-      '\nUnrelated memo excluded from outbound prompt.\n' +
-      full[1] +
-      '\nRegression tests passed for v2.3.',
-  ]
+test('the editor receives only competing choices with explicit consent', async () => {
+  const validation = ['Regression suite passed 48 tests.', 'Regression tests passed.']
+  const lines = [full[0], 'Avery approved the release on 8 May.', ...validation, 'Unrelated memo.']
   let calls = 0
-  let selected
   const generate = async ({ prompt }) => {
     calls++
-    assert.doesNotMatch(prompt, /Unrelated memo|Source 0|Documentation sample/)
-    const edits = JSON.parse(prompt).map(({ id, choices }) => {
-      const excerpt = choices.at(-1)
-      if (id === 'validation') selected = excerpt
-      return { id, excerpt }
-    })
-    return { edits }
+    const topics = JSON.parse(prompt)
+    assert.deepEqual(
+      topics.map((topic) => topic.id),
+      ['validation'],
+    )
+    assert.deepEqual(topics[0].choices.toSorted(), validation.toSorted())
+    assert.doesNotMatch(prompt, /Unrelated memo|Source \d|Documentation sample|Avery|abc1234/)
+    return { edits: [{ id: 'validation', excerpt: validation[0] }] }
   }
   const off = await review(lines, { mode: 'light' }, { generate })
   assert.equal(calls, 0)
@@ -256,12 +252,50 @@ test('the optional editor receives only matched passages, on explicit consent', 
   const on = await review(lines, { mode: 'light', allowExternal: true }, { generate })
   assert.equal(calls, 1)
   assert.equal(on.metrics.generated, true)
-  assert.equal(on.byId.validation.citations[0].quote, selected)
-  assert.equal(on.byId.approval.kind, 'gap')
+  assert.deepEqual(on.byId.revision, off.byId.revision)
+  assert.deepEqual(on.byId.approval, off.byId.approval)
+  assert.deepEqual(on.byId.validation.citations, [{ source: 2, quote: validation[0] }])
+  assert.match(on.byId.validation.draft, /48 tests/)
 })
-test('external editor cannot mutate or invent citations, swap topics or hide contradictions', async () => {
+test('the editor skips duplicate, single and ineligible alternatives without changing the local draft', async () => {
+  const lines = [full[1], full[1].toUpperCase(), 'Regression tests passed.', 'Approval pending.']
+  const local = await review(lines, { mode: 'light' })
+  const result = await review(
+    lines,
+    { mode: 'light', allowExternal: true },
+    { generate: () => assert.fail('No topic needs an external selection') },
+  )
+  assert.equal(result.metrics.generated, false)
+  assert.equal(result.metrics.duplicates, 1)
+  assert.deepEqual(result.observations, local.observations)
+  assert.equal(result.byId.validation.citations[0].quote, full[1])
+})
+test('the editor must select one excerpt from each topic’s own choices', async () => {
+  const brief = 'Regression tests passed.'
   const job = input(
-    ['Release v2.3. Regression tests passed for v2.3.\nRegression tests failed for v2.3.'],
+    [full[0], 'Build v2.3 uses commit abc1234.', brief, 'Regression suite passed 48 tests.'],
+    { mode: 'light', allowExternal: true },
+  )
+  for (const edits of [
+    [
+      { id: 'revision', excerpt: brief },
+      { id: 'validation', excerpt: full[0] },
+    ],
+    [
+      { id: 'revision', excerpt: full[0] },
+      { id: 'revision', excerpt: full[0] },
+    ],
+  ]) {
+    await assert.rejects(
+      analyze(job, { ...runtime, generate: async () => ({ edits }) }),
+      /exact selection/,
+    )
+  }
+})
+test('external editor cannot mutate or invent citations or hide contradictions', async () => {
+  const alternate = 'Build v2.3 uses commit abc1234.'
+  const job = input(
+    [full[0], alternate, 'Regression tests passed.', 'Regression tests failed.', 'Approval pending.'],
     { mode: 'light', allowExternal: true },
   )
   await assert.rejects(analyze(job, runtime), /unavailable/)
@@ -269,7 +303,9 @@ test('external editor cannot mutate or invent citations, swap topics or hide con
     {},
     { edits: [] },
     { edits: [{ id: 'revision', excerpt: 'All checks passed.' }] },
-    { edits: [{ id: 'approval', excerpt: 'Release v2.3.' }] },
+    { edits: [{ id: 'revision', excerpt: alternate.slice(0, -1) }] },
+    { edits: [{ id: 'revision', excerpt: alternate.toUpperCase() }] },
+    { edits: [{ id: 'approval', excerpt: alternate }] },
   ]) {
     await assert.rejects(analyze(job, { ...runtime, generate: async () => invalid }), /exact selection/)
   }
@@ -281,10 +317,12 @@ test('external editor cannot mutate or invent citations, swap topics or hide con
         topics.map((topic) => topic.id),
         ['revision'],
       )
+      assert.deepEqual(topics[0].choices.toSorted(), [full[0], alternate].toSorted())
       return { edits: [{ id: 'revision', excerpt: topics[0].choices[0] }] }
     },
   })
   assert.equal(output.observations[1].kind, 'conflict')
+  assert.equal(output.observations[2].kind, 'gap')
 })
 test('long Unicode evidence preserves whole characters and short documents stay visible under the passage cap', async () => {
   const text = 'v2.3' + 'あ'.repeat(345) + '😀' + '文'.repeat(50)

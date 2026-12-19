@@ -86,7 +86,19 @@ function Snapshot({ record, open }) {
         {record.allowExternal && (
           <div>
             <dt>External excerpt selection</dt>
-            <dd>{info?.generated ? 'Used' : 'Authorized'}</dd>
+            <dd>
+              {info?.generated === false
+                ? 'No competing excerpts'
+                : info?.generated
+                  ? 'Used'
+                  : 'Authorized'}
+            </dd>
+            {record.editor && (
+              <dd>
+                {record.editor}
+                {record.gateway === 'Mastra' && ' via Mastra Gateway'}
+              </dd>
+            )}
           </div>
         )}
         <div>
@@ -509,8 +521,13 @@ function Inference({ record, busy, retry }) {
               </p>
             )}
             <Button icon={RotateCcw} onClick={retry} disabled={!!busy || waiting}>
-              Retry analysis
+              {record.allowExternal ? 'Retry with external selection' : 'Retry analysis'}
             </Button>
+            {record.allowExternal && record.status === 'failed' && (
+              <a className="btn secondary" href="#new">
+                Start a new built-in review
+              </a>
+            )}
           </>
         )}
       </div>

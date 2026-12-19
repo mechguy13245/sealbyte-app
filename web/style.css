@@ -680,7 +680,12 @@ progress {
   cursor: pointer;
   color: var(--body);
 }
+.consent strong {
+  display: block;
+  margin-bottom: 3px;
+}
 .consent input {
+  accent-color: var(--accent);
   margin: 2px 0 0;
   flex-shrink: 0;
   width: 16px;
