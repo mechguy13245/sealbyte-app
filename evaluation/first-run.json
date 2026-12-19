@@ -1,0 +1,159 @@
+{
+  "model": "MiniLM-L6-v2 · 751bff3",
+  "node": "v22.23.4",
+  "codes": { "supported": "S", "gap": "G", "conflict": "C" },
+  "costUsd": { "externalPerReview": 0, "externalTotal": 0, "localCompute": null },
+  "development": {
+    "sha256": "e4a62e60b21a3fe856ec3c39027b8d77fe6285c7634d9caa8d473667470dfd0d",
+    "cases": 65,
+    "exactCases": 65,
+    "labels": 333,
+    "matched": 333,
+    "accuracy": 1,
+    "perLabel": {
+      "supported": {
+        "expected": 129,
+        "predicted": 129,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "gap": { "expected": 204, "predicted": 204, "falsePositives": 0, "precision": 1, "recall": 1 },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 129, "G": 0, "C": 0 },
+      "G": { "S": 0, "G": 204, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 136,
+    "latencyMs": { "p50": 306, "p95": 1042 },
+    "miscoded": []
+  },
+  "holdout": {
+    "sha256": "513a9453d7c0da261dbc42c04a96f53f95eb7bc10ee4746678a69c0ea1032f41",
+    "cases": 36,
+    "exactCases": 16,
+    "labels": 156,
+    "matched": 134,
+    "accuracy": 0.858974,
+    "perLabel": {
+      "supported": {
+        "expected": 65,
+        "predicted": 43,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 0.661538
+      },
+      "gap": {
+        "expected": 91,
+        "predicted": 113,
+        "falsePositives": 22,
+        "precision": 0.80531,
+        "recall": 1
+      },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 43, "G": 22, "C": 0 },
+      "G": { "S": 0, "G": 91, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 50,
+    "latencyMs": { "p50": 249, "p95": 1133 },
+    "miscoded": [
+      { "id": "hold-arrow-2200-rc1", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-arrow-2200-rc0", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-arrow-dotnet-2210", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-arrow-go-1840", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-nanoarrow-070", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-kafka-372", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "hold-spark-359", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "hold-gcc-793072-libatomic", "expected": "GSG", "predicted": "GGG" },
+      { "id": "hold-ubuntu-curl-20240810", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-rsync-20240415", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-pytest-20240226", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-scipy-20240415", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-pandas-20240408", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-postgres-170", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-postgres-180", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3520", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3491", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3451", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3430", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3380", "expected": "SGGGSG", "predicted": "SGGGGG" }
+    ]
+  },
+  "firstReviewMs": 1435,
+  "combined": {
+    "cases": 101,
+    "exactCases": 81,
+    "labels": 489,
+    "matched": 467,
+    "accuracy": 0.95501,
+    "perLabel": {
+      "supported": {
+        "expected": 194,
+        "predicted": 172,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 0.886598
+      },
+      "gap": {
+        "expected": 295,
+        "predicted": 317,
+        "falsePositives": 22,
+        "precision": 0.930599,
+        "recall": 1
+      },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 172, "G": 22, "C": 0 },
+      "G": { "S": 0, "G": 295, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 186,
+    "latencyMs": { "p50": 284, "p95": 1042 },
+    "miscoded": [
+      { "id": "hold-arrow-2200-rc1", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-arrow-2200-rc0", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-arrow-dotnet-2210", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-arrow-go-1840", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-nanoarrow-070", "expected": "SGS", "predicted": "SGG" },
+      { "id": "hold-kafka-372", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "hold-spark-359", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "hold-gcc-793072-libatomic", "expected": "GSG", "predicted": "GGG" },
+      { "id": "hold-ubuntu-curl-20240810", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-rsync-20240415", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-pytest-20240226", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-scipy-20240415", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-ubuntu-pandas-20240408", "expected": "SSG", "predicted": "SGG" },
+      { "id": "hold-postgres-170", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-postgres-180", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3520", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3491", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3451", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3430", "expected": "SGGGSG", "predicted": "SGGGGG" },
+      { "id": "hold-sqlite-3380", "expected": "SGGGSG", "predicted": "SGGGGG" }
+    ]
+  }
+}
