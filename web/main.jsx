@@ -11,11 +11,15 @@ import {
   LockKeyhole,
   Plus,
   RotateCw,
+  UsersRound,
   UserRoundCheck,
 } from 'lucide-react'
 import { call } from './api.js'
 import Account, { callback, GoogleSignIn } from './Account.jsx'
 import { draftSync } from './draft.js'
+import { currentHash, restartAt, signInDestination } from './routes.js'
+import Owner, { Pilot } from './Owner.jsx'
+import Onboarding, { Welcome } from './Onboarding.jsx'
 import {
   Badge,
   Brand,
@@ -33,21 +37,27 @@ import Plans from './Plans.jsx'
 import { Report, Verify } from './Report.jsx'
 import './style.css'
 
-function Header({ route, session, drafts, sync }) {
+function Header({ hash, session, drafts, sync }) {
   const [showInfo, setShowInfo] = useState(false)
+  const [route, invitation] = hash.split('/')
   const current = route === 'review' ? 'history' : route === 'reassess' ? 'new' : route
   return (
     <header className="bar">
       <div className="wrap navbar">
         <Brand />
-        <nav aria-label="Workspace">
+        <nav aria-label="Workspace" className={session?.access?.owner ? 'owner-nav' : undefined}>
           {[
             ['new', 'New review', Plus],
             ['history', 'Review history', History],
             ['verify', 'Verify report', FileCheck2],
             ['plans', 'Plans', CreditCard],
+            ...(session?.access?.owner ? [['owner', 'Owner', UsersRound]] : []),
           ].map(([id, label, Icon]) => (
-            <a href={'#' + id} key={id} aria-current={current === id ? 'page' : undefined}>
+            <a
+              href={'#' + id}
+              key={id}
+              aria-current={current === id || (id === 'owner' && route === 'pilot') ? 'page' : undefined}
+            >
               <Icon size={16} />
               {label}
             </a>
@@ -75,6 +85,8 @@ function Header({ route, session, drafts, sync }) {
               )
             }
             sync={sync}
+            invitation={route === 'welcome' ? invitation : undefined}
+            returnTo={route === 'welcome' ? undefined : signInDestination(hash)}
           />
         )}
       </div>
@@ -207,7 +219,7 @@ function Invitation({ id, token, onJoined, saved, restricted }) {
   )
 }
 
-function AccessGate({ session, sync, error, retry }) {
+function AccessGate({ session, sync, error, retry, hash, resume }) {
   return (
     <div className="center-card panel pane stack">
       <LockKeyhole size={28} />
@@ -215,7 +227,7 @@ function AccessGate({ session, sync, error, retry }) {
       <p>Only approved Google accounts can access this workspace. New accounts cannot sign up.</p>
       <p>Ask the workspace owner to approve your Google account before signing in.</p>
       <Problem message={error} />
-      <GoogleSignIn session={session} sync={sync} />
+      <GoogleSignIn session={session} sync={sync} returnTo={signInDestination(hash)} resume={resume} />
       {error && (
         <Button variant="secondary" icon={RotateCw} onClick={retry}>
           Retry
@@ -231,23 +243,28 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
   const { task, busy, error } = useTask()
   // Create and join already ran in this session. Begin analysis without reloading history.
   const [loaded, setLoaded] = useState(entry ? { session } : null)
+  const [authRetry, setAuthRetry] = useState(false)
   const load = () =>
     task('load', async () => {
-      const session = await call('list', { history: route === 'history' })
+      const session = await call('list', { history: ['history', 'onboarding'].includes(route) })
       setSession(session)
       setLoaded({ session })
+      if (!auth.current && session.profile) setAuthRetry(false)
       if (auth.current) {
         const data = auth.current
         auth.current = null
+        setAuthRetry(data.resumable !== false)
         if (data.problem) throw Error(data.problem)
-        await call('authFinish', data)
-        window.location.replace('/#history')
-        window.location.reload()
+        const finished = await call('authFinish', data)
+        restartAt(finished.returnTo, sync)
         return
       }
       if (session.access?.required && !session.access.allowed) return
       if (session.profile && route === 'new') await sync.load(draftRef)
-      if ((route === 'report' || route === 'invite') && (!id || !token)) {
+      if (
+        (route === 'report' || route === 'invite') &&
+        (!id || !token || hash.split('/').length !== 3)
+      ) {
         throw Error('This address is incomplete. Open the original private link from the lead reviewer.')
       }
       if (route === 'report') setLoaded({ session, edition: await call('shared', { id, token }) })
@@ -264,12 +281,25 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
     if (!entry) load()
   }, [])
   if (busy || (!loaded && !error)) return <Loading />
+  if (authRetry && error)
+    return (
+      <AccessGate session={loaded.session} sync={sync} error={error} retry={load} hash={hash} resume />
+    )
   if (
     loaded?.session.access?.required &&
     !loaded.session.access.allowed &&
-    !['verify', 'plans'].includes(route)
+    !['verify', 'plans', 'welcome'].includes(route)
   )
-    return <AccessGate session={loaded.session} sync={sync} error={error} retry={load} />
+    return (
+      <AccessGate
+        session={loaded.session}
+        sync={sync}
+        error={error}
+        retry={load}
+        hash={hash}
+        resume={authRetry}
+      />
+    )
   if (error)
     return (
       <div className="center-card stack">
@@ -280,6 +310,31 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
       </div>
     )
   switch (route) {
+    case 'welcome':
+      return (
+        <Welcome
+          token={hash.split('/').length === 2 ? id : undefined}
+          session={loaded.session}
+          sync={sync}
+        />
+      )
+    case 'onboarding':
+      return <Onboarding records={loaded.session.records} />
+    case 'owner':
+    case 'pilot':
+      return loaded.session.access?.owner ? (
+        route === 'owner' ? (
+          <Owner />
+        ) : (
+          <Pilot />
+        )
+      ) : (
+        <div className="center-card stack">
+          <h1>Owner access required</h1>
+          <p>Only workspace owners can manage accounts and view pilot aggregates.</p>
+          <a href="#history">View your review history</a>
+        </div>
+      )
     case 'new':
     case 'reassess':
       return (
@@ -321,19 +376,6 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
   }
 }
 
-// Print headers and copied addresses must never include a bearer link.
-// Keep the original route on this history entry so reload and Back revalidate it.
-function currentHash() {
-  const hash = window.location.hash.slice(1) || 'new'
-  const [route, id, token] = hash.split('/')
-  if (route !== 'report' && route !== 'invite') return hash
-  if (id && token) {
-    window.history.replaceState({ privateRoute: hash }, '', '#' + route)
-    return hash
-  }
-  const saved = window.history.state?.privateRoute
-  return saved?.startsWith(route + '/') ? saved : hash
-}
 function unsavedReview() {
   const fields = document.querySelectorAll('form[data-private-form] :is(input, textarea)')
   return Array.from(fields).some((field) => field.value !== field.defaultValue)
@@ -362,7 +404,7 @@ function App() {
     const update = () => {
       // Opening the original URL a second time is a fresh access request,
       // even if the previous sanitized page is still mounted in this tab.
-      const privateLink = /^#(?:report|invite)\//.test(window.location.hash)
+      const privateLink = /^#(?:welcome|report|invite)\//.test(window.location.hash)
       const hash = currentHash()
       const previous = active.current
       if (previous.hash === hash && !privateLink) return
@@ -403,7 +445,7 @@ function App() {
   }
   return (
     <>
-      <Header route={page.hash.split('/')[0]} session={session} drafts={drafts} sync={sync} />
+      <Header hash={page.hash} session={session} drafts={drafts} sync={sync} />
       <main className="wrap" id="main" tabIndex={-1}>
         {!(session?.access?.required && !session.access.allowed) &&
           !!notice?.text &&

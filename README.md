@@ -29,7 +29,7 @@ Production requires an approved Google account. Sign in to keep reviews and sync
 
 The lead and peer can see the latest change request and up to 20 earlier requests. When you reopen a saved edit, **Restore AI draft** explicitly replaces your wording. The signed report omits private feedback and excluded items.
 
-An HttpOnly cookie identifies the current session. Sign in again with the same approved Google account to restore its workspace. See [account setup](docs/accounts.md) to manage approved accounts. The limit is 30 active reviews per workspace. Each network can make 50 creation, run or recheck requests per UTC hour. Account actions have a separate allowance of 12 attempts per network each hour. Verify reviewer identity and processing terms before handling client evidence.
+An HttpOnly cookie identifies the current session. Sign in again with the same approved Google account to restore its workspace. Owners can approve or revoke Google accounts and create single-use, email-bound invitations in **Owner**. **Getting started** shows actual review progress; **Pilot aggregates** shows aggregate retained results by cohort. See [account setup](docs/accounts.md) and the [three-team pilot runbook](docs/pilot.md). The limit is 30 active reviews per workspace. Each network can make 50 creation, run or recheck requests per UTC hour. Account actions have a separate allowance of 12 attempts per network each hour. Verify reviewer identity and processing terms before handling client evidence.
 
 ### Offline CLI
 
@@ -40,7 +40,7 @@ After `npm run weights`, run `node scripts/audit.js release.json` or pipe JSON t
 - [Model runtime](lib/model.js) uses the quantized [Xenova all-MiniLM-L6-v2 model](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) and its tokenizer, based on [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) under Apache 2.0. [Build script](scripts/weights.js) pins and checks SHA-256 for all fetched model assets. ONNX Runtime performs CPU inference in the server process. The model is an embedding model. Draft language comes from evidence-specific rules and selected passages.
 - [Evidence engine](lib/engine.js) keeps exact source spans and compares release identifiers, outcomes and scope. Reviewers should check context, omissions, ambiguous language, older revisions and unrelated test suites. [Evaluation notes](docs/evaluation.md) explain the limits.
 - [Service](lib/service.js) saves the input before inference and claims a two-minute lease using conditional writes. Retrying a completed run cannot overwrite a draft. A failed model run has no findings. The lead can resume an interrupted run from history. Each review allows up to four attempts.
-- [Storage](lib/storage.js) uses authenticated encryption and a private Vercel Blob store. Access expires after 30 days. Hosted storage uses whole-day TTLs, so encrypted bytes may persist for an additional day plus provider cleanup time. Local expiry cleanup runs at startup and hourly while the server is running. Manual deletion removes the saved review and revokes its links. Minimal rate counters expire separately.
+- [Storage](lib/storage.js) uses authenticated encryption and a private Vercel Blob store. Review, draft and session access expires after 30 days. The encrypted access directory preserves account grants and revocations without an automatic expiry. Hosted storage uses whole-day TTLs, so encrypted bytes may persist for an additional day plus provider cleanup time. Local expiry cleanup runs at startup and hourly while the server is running. Manual deletion removes the saved review and revokes its links. Minimal rate counters expire separately.
 - [Review and approval](lib/review.js) validates citation text again before issuing a signed report. Client links show approved content, cited excerpts and approval details. Exclusions, private comments and full source files stay out of the report.
 
 ## Deployment
@@ -49,20 +49,21 @@ Use the GitHub-connected Vercel project with Node 22 and the Vite preset. Produc
 
 Configure production secrets in the hosting environment. Never commit values or put them in client variables.
 
-| Variable                                                   | Use                                                                                                                                                |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| APP_KEY                                                    | 32 random bytes encoded as base64 for encryption and session derivation                                                                            |
-| SIGNING_KEY                                                | Base64 of the issuer's Ed25519 PKCS8 private PEM                                                                                                   |
-| BLOB_READ_WRITE_TOKEN                                      | Token for the project's private Vercel Blob store                                                                                                  |
-| APP_ORIGIN                                                 | Override the canonical HTTPS origin if using a custom domain                                                                                       |
-| INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY                  | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest                                                |
-| MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5`                                  |
-| SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA             | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests                                          |
-| SEALBYTE_AUTH_URL and SEALBYTE_AUTH_PUBLISHABLE_KEY        | Server-side Supabase project URL and publishable key. See [account setup](docs/accounts.md)                                                        |
-| SEALBYTE_AUTH_METHODS                                      | Set to `google` after verifying the Google callback. Email sign-in is not supported                                                                |
-| SEALBYTE_ALLOWED_EMAILS                                    | Comma- or newline-separated approved Google email addresses. Production always requires an approved account; an absent or empty list denies access |
-| MASTRA_DAILY_LIMIT                                         | Maximum paid request attempts per UTC day across all instances. Defaults to 100                                                                    |
-| AI_MODEL and AI_GATEWAY_API_KEY                            | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured                                                                      |
+| Variable                                                   | Use                                                                                                               |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| APP_KEY                                                    | 32 random bytes encoded as base64 for encryption and session derivation                                           |
+| SIGNING_KEY                                                | Base64 of the issuer's Ed25519 PKCS8 private PEM                                                                  |
+| BLOB_READ_WRITE_TOKEN                                      | Token for the project's private Vercel Blob store                                                                 |
+| APP_ORIGIN                                                 | Override the canonical HTTPS origin if using a custom domain                                                      |
+| INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY                  | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest               |
+| MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5` |
+| SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA             | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests         |
+| SEALBYTE_AUTH_URL and SEALBYTE_AUTH_PUBLISHABLE_KEY        | Server-side Supabase project URL and publishable key. See [account setup](docs/accounts.md)                       |
+| SEALBYTE_AUTH_METHODS                                      | Set to `google` after verifying the Google callback. Email sign-in is not supported                               |
+| SEALBYTE_OWNER_EMAILS                                      | Bootstrap owner Google addresses; owners manage admission and aggregate pilot measurements                        |
+| SEALBYTE_ALLOWED_EMAILS                                    | Bootstrap member addresses; later approvals and revocations are managed in the app                                |
+| MASTRA_DAILY_LIMIT                                         | Maximum paid request attempts per UTC day across all instances. Defaults to 100                                   |
+| AI_MODEL and AI_GATEWAY_API_KEY                            | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured                                     |
 
 Keep recovery copies of keys in an access-controlled secret manager. Changing APP_KEY makes existing records unreadable. Archive trusted public keys before rotating the signing key.
 

@@ -4,6 +4,8 @@ import { accounts, providerSettings } from '../lib/accounts.js'
 import { fail, store } from '../lib/storage.js'
 import { MODEL } from '../lib/model.js'
 import { workspaceAccess } from '../lib/access.js'
+import { admission } from '../lib/admission.js'
+import { pilotSummary } from '../lib/pilot.js'
 
 function reply(res, status, data) {
   res.writeHead(status, {
@@ -44,7 +46,15 @@ async function body(req) {
 export function createHandler(config, options) {
   const database = options?.database || store(config)
   const jobs = workspace(config, { ...options, database })
-  const identity = accounts(config, database, options?.providerFactory)
+  const directory = admission(config, database)
+  const identity = accounts(config, database, options?.providerFactory, directory)
+  const managementActions = new Set([
+    'accessList',
+    'approveAccount',
+    'revokeAccount',
+    'createInvitation',
+    'revokeInvitation',
+  ])
   const accountActions = new Set([
     'makeKey',
     'restoreKey',
@@ -73,7 +83,9 @@ export function createHandler(config, options) {
       if (!actor && payload.action !== 'verify') fail(403, 'Session ended. Reload to open a workspace.')
       if (
         !access.allowed &&
-        !['list', 'authStart', 'authFinish', 'signOut', 'verify'].includes(payload.action)
+        !['list', 'authStart', 'authFinish', 'signOut', 'verify', 'invitationInfo'].includes(
+          payload.action,
+        )
       )
         fail(403, 'Sign in with an approved Google account to use SealByte.')
       if (payload.action !== 'list' && (profile || payload.workspace) && payload.workspace !== scope)
@@ -82,6 +94,24 @@ export function createHandler(config, options) {
         ? req.headers['x-vercel-forwarded-for'] || req.headers['x-real-ip']
         : req.socket.remoteAddress
       const network = mac(config, 'limit', String(ip))
+      if (payload.action === 'invitationInfo') {
+        await jobs.rate(network, 'invitation')
+        return reply(res, 200, await directory.invitationInfo(payload.token))
+      }
+      if (payload.action === 'acceptInvitation') {
+        await jobs.rate(network, 'invitation')
+        return reply(res, 200, await directory.accept(ctx, payload.token))
+      }
+      if (managementActions.has(payload.action)) {
+        if (!access.owner) fail(403, 'Only a SealByte owner can manage access and pilot measurements.')
+        await jobs.rate(network, 'management')
+        return reply(res, 200, await directory.manage(ctx, payload))
+      }
+      if (payload.action === 'pilotSummary') {
+        const participants = await directory.participants(ctx)
+        await jobs.rate(network, 'management')
+        return reply(res, 200, await pilotSummary({ database, participants }))
+      }
       if (accountActions.has(payload.action))
         return reply(
           res,

@@ -55,3 +55,40 @@ test('missing, forbidden, throttled and unreadable records never trigger retries
     assert.equal(reads, 1)
   }
 })
+
+test('access generations persist without Blob TTL while reviews retain their deadline', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'sealbyte-durable-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const secret = randomBytes(32)
+  const directory = { version: 3, members: [{ status: 'revoked', generation: 2 }], expiresAt: null }
+  const local = store({ dir, secret })
+  await local.write('access-directory', directory)
+  await local.write('review-expired', { expiresAt: new Date(0).toISOString() })
+  local.sweepDisk()
+  assert.deepEqual((await store({ dir, secret }).read('access-directory')).value, directory)
+  assert.equal(await local.read('review-expired'), null)
+
+  let saved
+  const hosted = store(
+    { secret },
+    async () => ({
+      stream: new Response(saved.bytes).body,
+      blob: { etag: '"durable"' },
+    }),
+    async (path, bytes, options) => {
+      saved = { path, bytes, options }
+      return { etag: '"durable"' }
+    },
+  )
+  const tag = await hosted.write('access-directory', directory)
+  assert.equal(saved.options.access, 'private')
+  assert.equal(Object.hasOwn(saved.options, 'ttlDays'), false)
+  assert.deepEqual((await hosted.read('access-directory')).value, directory)
+  await hosted.write('access-directory', { ...directory, version: 4 }, tag)
+  assert.equal(saved.options.ifMatch, tag)
+  assert.equal(Object.hasOwn(saved.options, 'ttlDays'), false)
+  await hosted.write('review-retained', {
+    expiresAt: new Date(Date.now() + 30 * 86400000).toISOString(),
+  })
+  assert.equal(saved.options.ttlDays, 30)
+})

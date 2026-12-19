@@ -15,6 +15,7 @@ export function callback() {
   if (legacy)
     return {
       problem: 'Email sign-in is no longer available. Continue with an approved Google account.',
+      resumable: false,
     }
   // Never render provider-supplied text or submit an error as a code.
   if (error || !code) {
@@ -28,7 +29,15 @@ export function callback() {
   return { method: 'google', code }
 }
 
-export function GoogleSignIn({ session, sync, confirm = () => true, actions }) {
+export function GoogleSignIn({
+  session,
+  sync,
+  confirm = () => true,
+  actions,
+  invitation,
+  returnTo,
+  resume,
+}) {
   const local = useTask()
   const { busy, error, task } = actions || local
   const available = session?.methods?.includes('google')
@@ -42,7 +51,7 @@ export function GoogleSignIn({ session, sync, confirm = () => true, actions }) {
           onClick={() =>
             task('google', async () => {
               if (!confirm()) return
-              const { url } = await call('authStart', { method: 'google' })
+              const { url } = await call('authStart', { method: 'google', invitation, returnTo, resume })
               if (!url) throw Error('Google sign-in is currently unavailable. Try again later.')
               sync.departing = true
               window.location.assign(url)
@@ -59,7 +68,15 @@ export function GoogleSignIn({ session, sync, confirm = () => true, actions }) {
   )
 }
 
-export default function Account({ session, close, currentDraft, sync, hasUnsavedWork }) {
+export default function Account({
+  session,
+  close,
+  currentDraft,
+  sync,
+  hasUnsavedWork,
+  invitation,
+  returnTo,
+}) {
   const actions = useTask()
   const { busy, error, task, setError } = actions
   const [mode, setMode] = useState('')
@@ -149,6 +166,11 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
               expires {localDate(saved.expiresAt)}.
             </p>
             <div className="account-actions">
+              {saved.method === 'google' && (
+                <a href="#onboarding" onClick={close}>
+                  Getting started
+                </a>
+              )}
               <Button
                 icon={LogOut}
                 variant="secondary"
@@ -231,6 +253,8 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
                   sync={sync}
                   confirm={() => confirmSwitch(true)}
                   actions={actions}
+                  invitation={invitation}
+                  returnTo={returnTo}
                 />
               </>
             )}
