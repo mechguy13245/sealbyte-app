@@ -222,7 +222,7 @@ nav a,
   align-items: center;
 }
 .navbar {
-  gap: clamp(36px, 6vw, 82px);
+  gap: clamp(20px, 3vw, 42px);
   min-height: 72px;
 }
 .brand,
@@ -235,7 +235,7 @@ nav a,
   text-decoration: none;
 }
 nav {
-  gap: clamp(20px, 2.6vw, 40px);
+  gap: clamp(16px, 2vw, 28px);
   align-self: stretch;
 }
 nav a {
@@ -277,6 +277,53 @@ nav a[aria-current]:after {
 }
 .session-info svg {
   color: #92dbbb;
+}
+
+/* Planned app subscriptions */
+.plans-page {
+  gap: 24px;
+}
+.plans-page .heading {
+  margin-bottom: 0;
+}
+.plans-availability {
+  background: var(--mist);
+}
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.plan-card {
+  gap: 12px;
+}
+.plan-card h2 {
+  font-size: 23px;
+}
+.plan-price {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.plan-price strong {
+  display: block;
+  font-size: 42px;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.plan-price span {
+  font-size: 13px;
+}
+.plan-features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 36px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--body);
+}
+.plan-features li::marker {
+  color: var(--accent);
 }
 
 /* Controls */
@@ -1160,6 +1207,10 @@ dt {
     font-size: 14px;
   }
   .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plans-grid,
+  .plan-features {
     grid-template-columns: minmax(0, 1fr);
   }
   .intake {

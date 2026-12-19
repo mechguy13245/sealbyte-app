@@ -5,6 +5,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import {
   ArrowRight,
   ChevronRight,
+  CreditCard,
   FileCheck2,
   History,
   LockKeyhole,
@@ -28,6 +29,7 @@ import {
 } from './kit.jsx'
 import Intake from './Intake.jsx'
 import Review from './Review.jsx'
+import Plans from './Plans.jsx'
 import { Report, Verify } from './Report.jsx'
 import './style.css'
 
@@ -43,6 +45,7 @@ function Header({ route, session, drafts, sync }) {
             ['new', 'New review', Plus],
             ['history', 'Review history', History],
             ['verify', 'Verify report', FileCheck2],
+            ['plans', 'Plans', CreditCard],
           ].map(([id, label, Icon]) => (
             <a href={'#' + id} key={id} aria-current={current === id ? 'page' : undefined}>
               <Icon size={16} />
@@ -269,6 +272,8 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
       return <Report {...loaded.edition} />
     case 'verify':
       return <Verify />
+    case 'plans':
+      return <Plans />
     default:
       return (
         <div className="center-card stack">
