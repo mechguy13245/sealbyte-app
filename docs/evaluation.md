@@ -6,9 +6,10 @@ Run the following commands from the project root with Node 22 and the locked dep
 npm run weights
 npm run evaluate
 npm run evaluate:full
+node scripts/benchmark.js --replication
 ```
 
-The default benchmark uses [65 real development cases](../evaluation/development.md). The full run includes [36 additional release records](../evaluation/holdout.md). The evidence and labels are kept separate from model inputs. The runner rejects duplicate cases, shared revisions, source URLs and excerpts across splits. Citation checks require a literal match in the indicated source. An exact quote can still be misinterpreted.
+The default benchmark uses [65 real development cases](../evaluation/development.md). The full run adds [36 withheld records](../evaluation/holdout.md). The replication command includes [30 more releases](../evaluation/replication.md), bringing the total to 131. The evidence and labels are kept separate from model inputs. The runner rejects duplicate cases, shared revisions, source URLs and excerpts across splits. Citation checks require a literal match in the indicated source. An exact quote can still be misinterpreted.
 
 ## First independent run
 
@@ -28,6 +29,21 @@ Subsequent runs on these 101 records are regression checks. Only the first run o
 A second reviewer prepared [30 further cases](../evaluation/replication.md) from 16 hosts, excluding all earlier source URLs, excerpts and revisions. These are agent labels, without human adjudication. On the [frozen first run](../evaluation/replication-first-run.json), 113 of 141 topic decisions matched and 9 of 30 reviews matched in full. The model found 29 of 57 supported findings, marked 28 as gaps and mislabeled zero gaps as supported. All 42 citations were literal excerpts. Missing formats included compact CI exports, vote-result language and repository boundaries.
 
 This score describes a different mix of sources from the initial withheld set. Neither score estimates population accuracy. The two fresh samples had no labeled conflicts. Later changes to readers were informed by those cases. Use `node scripts/benchmark.js --replication` for a retrospective check across all 131 releases. Future release assessments need new labels frozen before testing.
+
+## Comparing built-in and hosted review on 19 December 2026
+
+The [paired results](../evaluation/paired-2026-12-19.json) cover 20 of the public records above. Both paths used identical excerpts and the application at [cf2a43b](https://github.com/mechguy13245/sealbyte-app/commit/cf2a43bc223c2281d850a8e0fc44f292a84170ca). All 12 development and eight replication records had been seen during development. Use this run to check what changes when a reviewer opts into a second opinion.
+
+| Review path                            | Matched topics | Fully matched reviews | Supported findings recovered | Gaps called supported | Literal citations |
+| -------------------------------------- | -------------- | --------------------- | ---------------------------- | --------------------- | ----------------- |
+| Built-in                               | 90/90          | 20/20                 | 37/37                        | 0                     | 44                |
+| Built-in plus Mastra Claude Sonnet 5.5 | 83/90          | 13/20                 | 30/37                        | 0                     | 46                |
+
+The hosted review marked seven supported topics as gaps. These included two test results, three release changes and two follow-up actions. For example, the GCC record names the version in one excerpt and gives the ACATS counters in another. A reviewer should check whether the two passages cover the same release. No human adjudicator has ruled on the disagreements.
+
+All 20 hosted requests completed. The server applied 26 proposed topic assessments and retained the local result for 17 that failed its checks. Topics without candidates may have no proposal. The live API took 3.68 seconds at the median and 6.95 seconds at the 95th percentile from creation through the analysis response. These durations include network and storage. The local sample measured inference only. A storage read failed during cleanup after the third response. We removed the test review and its index, resumed with the other 17 records and verified cleanup. No paid review was repeated in the paired run.
+
+A separate built-in replay of all 131 records at that revision matched 625 of 630 decisions and 127 entire reviews, with 274 exact citations. All five differences were supported findings classified as gaps. This measures regression behavior after inspecting the cases. For performance on previously unseen evidence, use the two first runs above.
 
 ## Optional live integration check
 

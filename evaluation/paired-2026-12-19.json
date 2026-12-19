@@ -1,0 +1,441 @@
+{
+  "date": "2026-12-19",
+  "commit": "cf2a43bc223c2281d850a8e0fc44f292a84170ca",
+  "sample": "12 development and 8 replication cases previously examined. Retrospective comparison only.",
+  "cleanup": "The first batch stopped during cleanup after the third response. The affected review and index were removed with version checks. The remaining 17 ran in a separate workspace on the same deployment.",
+  "builtIn": {
+    "model": "MiniLM-L6-v2 · 751bff3",
+    "summary": {
+      "cases": 20,
+      "exactCases": 20,
+      "labels": 90,
+      "matched": 90,
+      "accuracy": 1,
+      "perLabel": {
+        "supported": {
+          "expected": 37,
+          "predicted": 37,
+          "falsePositives": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "gap": {
+          "expected": 53,
+          "predicted": 53,
+          "falsePositives": 0,
+          "precision": 1,
+          "recall": 1
+        },
+        "conflict": {
+          "expected": 0,
+          "predicted": 0,
+          "falsePositives": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "confusion": {
+        "S": {
+          "S": 37,
+          "G": 0,
+          "C": 0
+        },
+        "G": {
+          "S": 0,
+          "G": 53,
+          "C": 0
+        },
+        "C": {
+          "S": 0,
+          "G": 0,
+          "C": 0
+        }
+      },
+      "exactCitations": 44,
+      "latencyMs": {
+        "p50": 205,
+        "p95": 439
+      },
+      "miscoded": []
+    }
+  },
+  "external": {
+    "gateway": "Mastra",
+    "editor": "anthropic/claude-sonnet-5.5",
+    "summary": {
+      "cases": 20,
+      "exactCases": 13,
+      "labels": 90,
+      "matched": 83,
+      "accuracy": 0.922222,
+      "perLabel": {
+        "supported": {
+          "expected": 37,
+          "predicted": 30,
+          "falsePositives": 0,
+          "precision": 1,
+          "recall": 0.810811
+        },
+        "gap": {
+          "expected": 53,
+          "predicted": 60,
+          "falsePositives": 7,
+          "precision": 0.883333,
+          "recall": 1
+        },
+        "conflict": {
+          "expected": 0,
+          "predicted": 0,
+          "falsePositives": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "confusion": {
+        "S": {
+          "S": 30,
+          "G": 7,
+          "C": 0
+        },
+        "G": {
+          "S": 0,
+          "G": 53,
+          "C": 0
+        },
+        "C": {
+          "S": 0,
+          "G": 0,
+          "C": 0
+        }
+      },
+      "exactCitations": 46,
+      "latencyMs": {
+        "p50": 2535,
+        "p95": 5697
+      },
+      "miscoded": [
+        {
+          "id": "dev-gcc-acats",
+          "expected": "SSG",
+          "predicted": "SGG"
+        },
+        {
+          "id": "dev-ruby-330",
+          "expected": "SGGGSG",
+          "predicted": "SGGGGG"
+        },
+        {
+          "id": "dev-postgres-162",
+          "expected": "SGGGSS",
+          "predicted": "SGGGSG"
+        },
+        {
+          "id": "dev-kube-130",
+          "expected": "SGGGSG",
+          "predicted": "SGGGGG"
+        },
+        {
+          "id": "fresh-serde-ci",
+          "expected": "GSG",
+          "predicted": "GGG"
+        },
+        {
+          "id": "fresh-flink-1206",
+          "expected": "SGGGGS",
+          "predicted": "SGGGGG"
+        },
+        {
+          "id": "fresh-openssh-99",
+          "expected": "SGGGSS",
+          "predicted": "SGGGGS"
+        }
+      ]
+    },
+    "wallMs": {
+      "p50": 3678,
+      "p95": 6953
+    }
+  },
+  "cases": [
+    {
+      "id": "dev-arrow",
+      "expected": "SGS",
+      "builtIn": "SGS",
+      "external": "SGS",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 500,
+      "hostedInferenceMs": 5697,
+      "endToEndMs": 6953,
+      "reviewed": 0,
+      "rejected": 2,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-maka",
+      "expected": "SGG",
+      "builtIn": "SGG",
+      "external": "SGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 130,
+      "hostedInferenceMs": 2572,
+      "endToEndMs": 3678,
+      "reviewed": 0,
+      "rejected": 2,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-gcc-gcc",
+      "expected": "SGG",
+      "builtIn": "SGG",
+      "external": "SGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 154,
+      "hostedInferenceMs": 2535,
+      "endToEndMs": 3909,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-gcc-acats",
+      "expected": "SSG",
+      "builtIn": "SSG",
+      "external": "SGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 257,
+      "hostedInferenceMs": 3224,
+      "endToEndMs": 4409,
+      "reviewed": 2,
+      "rejected": 0,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-gcc-arm",
+      "expected": "SGG",
+      "builtIn": "SGG",
+      "external": "SGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 171,
+      "hostedInferenceMs": 2352,
+      "endToEndMs": 3390,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-ruby-330",
+      "expected": "SGGGSG",
+      "builtIn": "SGGGSG",
+      "external": "SGGGGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 338,
+      "hostedInferenceMs": 2397,
+      "endToEndMs": 3610,
+      "reviewed": 2,
+      "rejected": 0,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-postgres-162",
+      "expected": "SGGGSS",
+      "builtIn": "SGGGSS",
+      "external": "SGGGSG",
+      "builtInCitations": 3,
+      "externalCitations": 3,
+      "localMs": 207,
+      "hostedInferenceMs": 2838,
+      "endToEndMs": 4053,
+      "reviewed": 2,
+      "rejected": 1,
+      "excerpts": 3
+    },
+    {
+      "id": "dev-ts-55",
+      "expected": "SGGGSG",
+      "builtIn": "SGGGSG",
+      "external": "SGGGSG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 246,
+      "hostedInferenceMs": 2165,
+      "endToEndMs": 3336,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 1
+    },
+    {
+      "id": "dev-kube-130",
+      "expected": "SGGGSG",
+      "builtIn": "SGGGSG",
+      "external": "SGGGGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 256,
+      "hostedInferenceMs": 2156,
+      "endToEndMs": 3431,
+      "reviewed": 2,
+      "rejected": 0,
+      "excerpts": 2
+    },
+    {
+      "id": "dev-pandas-220",
+      "expected": "SGGGGG",
+      "builtIn": "SGGGGG",
+      "external": "SGGGGG",
+      "builtInCitations": 1,
+      "externalCitations": 1,
+      "localMs": 206,
+      "hostedInferenceMs": 2151,
+      "endToEndMs": 3388,
+      "reviewed": 0,
+      "rejected": 1,
+      "excerpts": 1
+    },
+    {
+      "id": "dev-ubuntu-file",
+      "expected": "SSG",
+      "builtIn": "SSG",
+      "external": "SSG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 217,
+      "hostedInferenceMs": 2312,
+      "endToEndMs": 3431,
+      "reviewed": 0,
+      "rejected": 2,
+      "excerpts": 1
+    },
+    {
+      "id": "dev-pypi-pip",
+      "expected": "SGGGGS",
+      "builtIn": "SGGGGS",
+      "external": "SGGGGS",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 195,
+      "hostedInferenceMs": 2430,
+      "endToEndMs": 3525,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 2
+    },
+    {
+      "id": "fresh-suse-kde",
+      "expected": "SGG",
+      "builtIn": "SGG",
+      "external": "SGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 259,
+      "hostedInferenceMs": 2860,
+      "endToEndMs": 5893,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 1
+    },
+    {
+      "id": "fresh-pytest-tests",
+      "expected": "SSG",
+      "builtIn": "SSG",
+      "external": "SSG",
+      "builtInCitations": 3,
+      "externalCitations": 3,
+      "localMs": 90,
+      "hostedInferenceMs": 4200,
+      "endToEndMs": 5637,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 2
+    },
+    {
+      "id": "fresh-serde-ci",
+      "expected": "GSG",
+      "builtIn": "GSG",
+      "external": "GGG",
+      "builtInCitations": 2,
+      "externalCitations": 3,
+      "localMs": 106,
+      "hostedInferenceMs": 2427,
+      "endToEndMs": 3632,
+      "reviewed": 2,
+      "rejected": 0,
+      "excerpts": 3
+    },
+    {
+      "id": "fresh-flink-1206",
+      "expected": "SGGGGS",
+      "builtIn": "SGGGGS",
+      "external": "SGGGGG",
+      "builtInCitations": 3,
+      "externalCitations": 4,
+      "localMs": 188,
+      "hostedInferenceMs": 9935,
+      "endToEndMs": 11058,
+      "reviewed": 3,
+      "rejected": 0,
+      "excerpts": 3
+    },
+    {
+      "id": "fresh-lucene-980-rc1",
+      "expected": "SGS",
+      "builtIn": "SGS",
+      "external": "SGS",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 111,
+      "hostedInferenceMs": 2286,
+      "endToEndMs": 3390,
+      "reviewed": 1,
+      "rejected": 1,
+      "excerpts": 2
+    },
+    {
+      "id": "fresh-miden-diff",
+      "expected": "SGGSGG",
+      "builtIn": "SGGSGG",
+      "external": "SGGSGG",
+      "builtInCitations": 2,
+      "externalCitations": 2,
+      "localMs": 439,
+      "hostedInferenceMs": 2724,
+      "endToEndMs": 3708,
+      "reviewed": 2,
+      "rejected": 0,
+      "excerpts": 1
+    },
+    {
+      "id": "fresh-openssh-99",
+      "expected": "SGGGSS",
+      "builtIn": "SGGGSS",
+      "external": "SGGGGS",
+      "builtInCitations": 3,
+      "externalCitations": 3,
+      "localMs": 196,
+      "hostedInferenceMs": 3135,
+      "endToEndMs": 4200,
+      "reviewed": 1,
+      "rejected": 2,
+      "excerpts": 3
+    },
+    {
+      "id": "fresh-debian-bookworm",
+      "expected": "SGGGSS",
+      "builtIn": "SGGGSS",
+      "external": "SGGGSS",
+      "builtInCitations": 3,
+      "externalCitations": 3,
+      "localMs": 205,
+      "hostedInferenceMs": 2771,
+      "endToEndMs": 3876,
+      "reviewed": 3,
+      "rejected": 0,
+      "excerpts": 3
+    }
+  ]
+}
