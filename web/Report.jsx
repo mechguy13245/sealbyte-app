@@ -1,14 +1,21 @@
 import { useState } from 'react'
-import { BadgeCheck, Download, FileCheck2, Printer, ShieldCheck, Upload } from 'lucide-react'
+import {
+  BadgeCheck,
+  Download,
+  FileCheck2,
+  FileJson,
+  FileText,
+  Printer,
+  ShieldCheck,
+  Upload,
+} from 'lucide-react'
 import { call } from './api.js'
-import { Button, Problem, dialogTrigger, localDate, useTask } from './kit.jsx'
+import { Button, Problem, dialogTrigger, useTask } from './kit.jsx'
+import { approvalNote, kindNames, reportData, verificationSteps } from './reportData.js'
+import './report.css'
 
 export function Kind({ value }) {
-  return (
-    <span className={'badge ' + value}>
-      {{ supported: 'Supported', gap: 'Evidence gap', conflict: 'Conflict' }[value]}
-    </span>
-  )
+  return <span className={'badge ' + value}>{kindNames[value]}</span>
 }
 
 export function Excerpt({ name, quote, onOpen }) {
@@ -21,16 +28,17 @@ export function Excerpt({ name, quote, onOpen }) {
       ) : (
         <strong>{name}</strong>
       )}
-      <p dir="auto">{quote}</p>
+      <p className={quote.includes('\t') ? 'mono' : undefined} dir="auto">
+        {quote}
+      </p>
     </blockquote>
   )
 }
 
-function download(report, signed) {
-  const data = new Blob([JSON.stringify({ report, signed }, null, 2)], { type: 'application/json' })
+function download(data, filename) {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(data)
-  link.download = 'sealbyte-' + signed.hash.slice(0, 12) + '.json'
+  link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
@@ -49,9 +57,131 @@ function Result({ valid }) {
   )
 }
 
+function RecordFields({ entries, className }) {
+  return (
+    <dl className={className}>
+      {entries.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd dir="auto">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function SignedEdition({ data }) {
+  return (
+    <article className="panel release-sheet">
+      <header className="release-heading">
+        <div className="row between release-masthead">
+          <span className="report-brand">
+            <img src="/sealbyte.svg" height="30" width="30" alt="" />
+            SealByte
+          </span>
+          <span className="release-seal">
+            <BadgeCheck size={17} />
+            Signed report
+          </span>
+        </div>
+        <h1 dir="auto">{data.title}</h1>
+        <div className="release-identity">
+          <span>
+            Revision <bdi className="mono">{data.revision}</bdi>
+          </span>
+          <span>{data.mode}</span>
+          {data.previous && (
+            <span>
+              Previous revision <bdi className="mono">{data.previous}</bdi>
+            </span>
+          )}
+        </div>
+      </header>
+
+      <section className="release-summary">
+        <h2>Executive summary</h2>
+        <p>
+          {data.summary} {data.coverage}
+        </p>
+        <ul className="release-counts">
+          {data.counts.map(({ kind, label, count }) => (
+            <li key={kind} className={kind}>
+              <strong>{count}</strong> {label}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="release-sources">
+        <h2>Reviewed documents</h2>
+        {data.documents.length ? (
+          <>
+            <p>Only documents cited in the signed findings are listed.</p>
+            <ul>
+              {data.documents.map(({ name, references }) => (
+                <li key={name}>
+                  <FileText size={16} />
+                  <strong dir="auto">{name}</strong>
+                  <span className="mono">{references}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p>The approved findings cite no document excerpts.</p>
+        )}
+      </section>
+
+      <section className="release-findings">
+        <h2>Approved findings</h2>
+        {data.findings.map((item) => (
+          <section key={item.id} className="release-finding">
+            <div className="row between">
+              <span className="mono">
+                {item.number} / {item.category}
+              </span>
+              <Kind value={item.kind} />
+            </div>
+            <h3>{item.title}</h3>
+            <p className="statement" dir="auto">
+              {item.text}
+            </p>
+            {item.citations.map(({ name, quote }, index) => (
+              <Excerpt key={index} name={name} quote={quote} />
+            ))}
+            {!item.citations.length && <p className="fine">No excerpt cited.</p>}
+          </section>
+        ))}
+      </section>
+
+      <section className="release-limits">
+        <h2>Remaining limitations</h2>
+        <p>{data.limitations}</p>
+      </section>
+      <section className="release-approvals">
+        <h2>Approval record</h2>
+        <RecordFields className="release-reviewers" entries={data.approvals} />
+        <p>{approvalNote}</p>
+      </section>
+      <footer className="release-verification">
+        <h2>Independent verification</h2>
+        <ol>
+          {verificationSteps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <RecordFields className="release-proofs" entries={data.proofs} />
+      </footer>
+    </article>
+  )
+}
+
 export function Report({ report, signed, verified = false }) {
   const { task, busy, error } = useTask()
   const [valid, setValid] = useState(verified || null)
+  const data = reportData(report, signed)
+  const filename = 'sealbyte-' + signed.hash.slice(0, 12)
+
   function verify() {
     task('verify', async () => {
       setValid(null)
@@ -59,98 +189,48 @@ export function Report({ report, signed, verified = false }) {
       setValid(result.valid)
     })
   }
+
+  function saveJSON() {
+    const json = JSON.stringify({ report, signed }, null, 2)
+    download(new Blob([json], { type: 'application/json' }), filename + '.json')
+  }
+
+  function savePDF() {
+    task('pdf', async () => {
+      try {
+        const { reportPDF } = await import('./reportPDF.js')
+        download(await reportPDF(data), filename + '.pdf')
+      } catch {
+        throw Error('Could not create the PDF. Choose Print report and save as PDF instead.')
+      }
+    })
+  }
+
   return (
     <section className="stack edition">
-      <div className="row tools">
-        <Button variant="secondary" icon={FileCheck2} onClick={verify} loading={busy === 'verify'}>
-          Verify signature
-        </Button>
-        <Button variant="secondary" icon={Download} onClick={() => download(report, signed)}>
-          Download JSON
+      <div className="tools release-actions" role="group" aria-label="Report actions">
+        <Button icon={Download} onClick={savePDF} aria-busy={busy === 'pdf'} aria-disabled={!!busy}>
+          {busy === 'pdf' ? 'Preparing PDF…' : 'Download PDF'}
         </Button>
         <Button variant="secondary" icon={Printer} onClick={() => window.print()}>
           Print report
         </Button>
+        <Button variant="secondary" icon={FileJson} onClick={saveJSON}>
+          Download JSON
+        </Button>
+        <Button
+          variant="secondary"
+          icon={FileCheck2}
+          onClick={verify}
+          loading={busy === 'verify'}
+          disabled={!!busy}
+        >
+          Verify signature
+        </Button>
       </div>
       <Problem message={error} />
       <Result valid={valid} />
-      <article className="panel paper">
-        <div className="row between">
-          <span className="report-brand">
-            <img src="/sealbyte.svg" height="28" width="28" alt="" />
-            SealByte
-          </span>
-          <span className="chip-line">
-            <BadgeCheck size={16} />
-            Signed report
-          </span>
-        </div>
-        <header className="paper-head">
-          <h1>{report.title}</h1>
-          <span className="meta mono">
-            Revision {report.revision} · {report.mode} review
-          </span>
-          <p>{report.summary}</p>
-        </header>
-        {report.items.map((item, i) => (
-          <section className="paper-item stack" key={item.id}>
-            <div className="row between">
-              <span className="mono meta">
-                {String(i + 1).padStart(2, '0')} / {item.category}
-              </span>
-              <Kind value={item.kind} />
-            </div>
-            <h2>{item.title}</h2>
-            <p className="statement" dir="auto">
-              {item.text}
-            </p>
-            {item.citations.map((citation, j) => (
-              <Excerpt key={j} {...citation} />
-            ))}
-          </section>
-        ))}
-        <footer className="paper-foot stack">
-          <h2>Approval record</h2>
-          <dl className="approvals">
-            <div>
-              <dt>Lead reviewer</dt>
-              <dd>{report.leadName}</dd>
-            </div>
-            <div>
-              <dt>Peer reviewer</dt>
-              <dd>{report.peerName}</dd>
-            </div>
-            <div>
-              <dt>Issued</dt>
-              <dd>{localDate(report.issuedAt)}</dd>
-            </div>
-          </dl>
-          <dl className="proof">
-            {report.previous && (
-              <div>
-                <dt>Previous revision · {report.previous.revision}</dt>
-                <dd>{report.previous.digest}</dd>
-              </div>
-            )}
-            <div>
-              <dt>Evidence digest</dt>
-              <dd>{report.digest}</dd>
-            </div>
-            <div>
-              <dt>Report SHA-256</dt>
-              <dd>{signed.hash}</dd>
-            </div>
-            <div>
-              <dt>Ed25519 signature</dt>
-              <dd>{signed.signature}</dd>
-            </div>
-          </dl>
-          <p className="fine">
-            The signature binds this edition to SealByte. Reviewer names are supplied by participants.
-            Verify the original JSON file to check integrity.
-          </p>
-        </footer>
-      </article>
+      <SignedEdition data={data} />
     </section>
   )
 }

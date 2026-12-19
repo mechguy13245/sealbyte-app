@@ -1,0 +1,380 @@
+/* The same edition appears alone, after verification and beside review tools. */
+@media screen {
+  .edition {
+    container-type: inline-size;
+  }
+  .release-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .release-actions [aria-disabled='true'] {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  .edition .release-actions .btn {
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+  @container (max-width: 614px) {
+    .release-actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+  }
+  @container (max-width: 325px) {
+    .release-actions .btn svg {
+      display: none;
+    }
+  }
+}
+.release-sheet {
+  --gutter: clamp(20px, 6cqi, 50px);
+  padding: 0 var(--gutter) var(--gutter);
+  overflow-wrap: anywhere;
+}
+.release-sheet .release-masthead {
+  padding-block: 23px;
+  border-bottom: 2px solid var(--ground);
+  gap: 8px;
+}
+.release-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+.release-heading h1 {
+  margin: 28px 0 10px;
+  font-size: clamp(25px, 5cqi, 36px);
+  text-align: start;
+}
+.release-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.release-identity bdi {
+  color: var(--ink);
+}
+.release-sheet > section,
+.release-sheet > footer {
+  margin-top: 26px;
+}
+.release-sheet h2 {
+  margin-bottom: 10px;
+}
+.release-summary p,
+.release-limits p {
+  font-size: 15px;
+}
+.release-sheet ul,
+.release-verification ol {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.release-sheet .release-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+  padding-block: 16px;
+  background: #f5f8f6;
+  border-radius: 10px;
+}
+.release-counts li {
+  padding-inline: 3cqi;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 530;
+}
+.release-counts li + li {
+  border-left: 1px solid var(--border);
+}
+.release-counts strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.release-counts .supported strong {
+  color: var(--accent);
+}
+.release-counts .gap strong {
+  color: #82520b;
+}
+.release-counts .conflict strong {
+  color: var(--bad);
+}
+.release-sources p,
+.release-approvals p,
+.release-verification ol {
+  color: var(--body);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.release-sources ul {
+  margin-top: 12px;
+}
+.release-sources li {
+  display: grid;
+  align-items: baseline;
+  gap: 3px 9px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  border-block-end: 1px solid var(--line);
+  padding-block: 10px;
+}
+.release-sources svg {
+  color: var(--accent);
+  align-self: start;
+  margin-top: 2px;
+}
+.release-sources strong {
+  font-weight: 555;
+}
+.release-sources span,
+.release-finding .mono {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.release-sheet .release-findings {
+  margin-top: 32px;
+}
+.release-findings > h2 {
+  font-size: 22px;
+  margin-bottom: 0;
+}
+.release-finding {
+  padding-block: 21px;
+  border-bottom: 1px solid var(--line);
+}
+.release-finding h3 {
+  margin: 9px 0 7px;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+  font-weight: 630;
+}
+.release-finding blockquote,
+.release-finding .fine {
+  margin-top: 12px;
+}
+.release-finding blockquote p {
+  tab-size: 4;
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+}
+.release-reviewers {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 14px;
+  margin: 17px 0;
+}
+.release-reviewers dd {
+  font-weight: 555;
+}
+.release-verification,
+.release-approvals {
+  padding-top: 25px;
+  border-top: 1px solid var(--line);
+}
+.release-verification ol {
+  list-style: decimal;
+  padding-inline-start: 20px;
+}
+.release-verification li {
+  margin-top: 7px;
+  padding-inline-start: 3px;
+}
+.release-proofs {
+  margin-top: 20px;
+  padding: 18px;
+  background: #f5f8f6;
+  border-radius: 9px;
+}
+.release-proofs > div + div {
+  margin-top: 13px;
+}
+.release-proofs dd {
+  font:
+    12px/1.6 'IBM Plex Mono',
+    monospace;
+  white-space: pre-wrap;
+  color: var(--ink);
+  user-select: all;
+}
+@media screen {
+  @container (max-width: 540px) {
+    .release-reviewers {
+      grid-template-columns: 1fr 1fr;
+    }
+    .release-reviewers > :last-child {
+      grid-column: 1 / -1;
+    }
+    .release-sources span {
+      grid-column: 2;
+    }
+    .release-counts li {
+      line-height: 1.3;
+      font-size: 12px;
+    }
+    .release-counts strong {
+      font-size: 22px;
+      margin-bottom: 4px;
+    }
+    .release-finding .statement,
+    .release-limits p,
+    .release-summary p {
+      font-size: 14px;
+    }
+    .release-proofs {
+      padding: 13px;
+    }
+  }
+  @container (max-width: 385px) {
+    .release-sheet .report-brand {
+      gap: 5px;
+      font-size: 18px;
+    }
+    .release-sheet .report-brand img {
+      width: 24px;
+      height: 24px;
+    }
+    .release-seal {
+      font-size: 12px;
+      gap: 4px;
+    }
+    .release-counts li {
+      padding-inline: 2cqi;
+    }
+  }
+}
+@media print {
+  @page signed-edition {
+    margin: 17mm;
+    @bottom-left {
+      content: 'SealByte   /   Signed report';
+      font: 8pt sans-serif;
+      color: #44554f;
+    }
+    @bottom-right {
+      content: counter(page) '  /  ' counter(pages);
+      font: 8pt sans-serif;
+      color: #44554f;
+    }
+  }
+  body:has(.release-sheet) {
+    page: signed-edition;
+  }
+  .edition .release-sheet {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    orphans: 3;
+    widows: 3;
+    font-size: 10pt;
+  }
+  .release-sheet .release-masthead {
+    padding: 0 0 9pt;
+  }
+  .release-heading h1 {
+    margin: 11pt 0 5pt;
+    font-size: 22pt;
+  }
+  .release-sheet > section,
+  .release-sheet > footer,
+  .release-sheet .release-findings {
+    margin-top: 12pt;
+  }
+  .release-sheet h2 {
+    font-size: 13pt;
+    margin-bottom: 5pt;
+  }
+  .release-sheet .release-counts {
+    border: 1px solid var(--border);
+    margin-top: 9pt;
+    padding-block: 8pt;
+  }
+  .release-counts strong {
+    display: inline;
+    font-size: 14pt;
+    margin-right: 4pt;
+  }
+  .release-sheet p,
+  .release-sheet .statement,
+  .release-identity,
+  .release-counts li {
+    font-size: 10pt;
+    line-height: 1.5;
+  }
+  .release-sheet li,
+  .release-finding blockquote p,
+  .release-sheet .fine,
+  .release-approvals p,
+  .release-sources p {
+    font-size: 9pt;
+  }
+  .release-sources li {
+    padding-block: 5pt;
+  }
+  .release-finding,
+  .release-approvals,
+  .release-verification {
+    padding-top: 6pt;
+  }
+  .release-finding {
+    padding-bottom: 6pt;
+  }
+  .release-finding .fine {
+    margin-top: 3pt;
+  }
+  .release-finding .badge {
+    padding-block: 2pt;
+  }
+  .release-verification li {
+    margin-top: 3pt;
+  }
+  .release-reviewers {
+    margin: 8pt 0;
+  }
+  .release-sources ul {
+    margin-top: 4pt;
+  }
+  .release-finding h3 {
+    font-size: 12pt;
+    margin-block: 4pt;
+  }
+  .release-finding blockquote {
+    margin-top: 5pt;
+    padding: 3pt 9pt;
+  }
+  .release-proofs {
+    padding: 0;
+    background: transparent;
+    margin-top: 12pt;
+  }
+  .release-proofs dd {
+    font-size: 8.25pt;
+  }
+  .release-heading,
+  .release-summary,
+  .release-finding,
+  .release-limits,
+  .release-approvals,
+  .release-sheet li,
+  .release-verification,
+  .release-proofs > div {
+    break-inside: avoid;
+  }
+  .release-finding .row,
+  .release-finding h3,
+  .release-finding blockquote strong,
+  .release-sources p {
+    break-after: avoid;
+  }
+}
