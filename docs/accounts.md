@@ -1,6 +1,12 @@
 # SealByte workspaces
 
-The private workspace works without a provider login. Its browser cookie identifies the lead or peer. Before closing a private window, choose **Private session → Save workspace** if you need to return. This preserves the current review history and one unfinished new review. Save the recovery key in a password manager. Anyone who obtains that key can access the workspace. SealByte never emails this key.
+The private workspace works without a provider login. Its browser cookie identifies the lead or peer. To return later, open **Sign in** (or **Private session** when providers are disabled) and choose **Save workspace** before closing a private window. This preserves the current review history and one unfinished new review. Save the recovery key in a password manager. Anyone who obtains that key can access the workspace. SealByte never emails this key.
+
+## Sign in with an enabled provider
+
+Choose **Sign in**. Use **Continue with Google** or **Sign in with email**. Email sends a one-time link. Open it in the browser profile that requested it within 15 minutes. The newest request replaces the previous one. If a mail client opens links inside its own browser, use the original browser instead. You can correct a mistyped address from the confirmation screen.
+
+Signing in opens a separate workspace. Private reviews stay with the current browser. A confirmed Supabase account can reopen its reviews through either method when Supabase links both identities to the same user. SealByte never merges accounts by matching email addresses. **My workspace → Sign out** ends only this SealByte login.
 
 ## Recovery and expiry
 
@@ -26,3 +32,14 @@ For a custom origin, change both exact URLs. Enable one verified method at a tim
 The server stores a single PKCE verifier in encrypted storage, bound to the initiating private workspace for 15 minutes. A later sign-in replaces that attempt. Open the latest email link in the initiating browser. Callback pages strip the URL before exchanging the code. SealByte requires a confirmed identity from the provider, consumes the verifier once and signs out the provider session locally. It never sends provider tokens to the browser. A pseudonymous identifier derived from the provider user ID and project scopes the workspace. Email is retained only in the encrypted account session. Signing out locally leaves other applications' sessions intact.
 
 To verify the integration use an authorized test identity, an independent browser profile and a public release document. Verify the callback host, cross-device history, session-local sign-out, expired links, and that the other apps' sign-ins still work. Never use a real client or issue an approval in the customer's name for testing.
+
+## Operator preflight for the shared project
+
+The [configuration helper](../scripts/auth-config.js) uses the [Supabase management API](https://supabase.com/docs/reference/api/v1-update-auth-service-config). Run it locally with the production `SEALBYTE_AUTH_URL`, the exact existing `SHARED_AUTH_SITE_URL` and a short-lived management token supplied through `SUPABASE_TOKEN_FILE` or `SUPABASE_ACCESS_TOKEN`. Keep the token outside application configuration and version control. A database password and a project secret key do not grant management API permissions.
+
+1. Run `node scripts/auth-config.js` for a read-only comparison. Confirm that the other owners expect the current site URL and that Google, email and confirmation are already enabled.
+2. With authorization, run `node scripts/auth-config.js --apply`. The helper adds only missing exact return URLs. For a legacy template that sends a token hash to the shared Site URL, it wraps the previous content in the fallback branch. Only an exact match for SealByte's email return address uses the new confirmation link. Standard templates stay in place. The helper saves the prior changed fields privately under the operator's home directory and checks for concurrent changes before updating.
+3. Confirm the provider redirects in a real login. Test email to an authorized mailbox. The [default Supabase SMTP service](https://supabase.com/docs/guides/auth/auth-smtp) limits delivery to organization members. Establish production email delivery before promising sign-in for outside customers. Leave unrelated SMTP configuration intact.
+4. Enable verified methods with `SEALBYTE_AUTH_METHODS` in the production deployment environment. Release through GitHub. Test both callbacks in a clean browser and check VidLash independently. If a shared setting needs rollback, disable the affected method in SealByte first. Restore only the previous fields after checking for intervening edits. Keep all other project configuration unchanged.
+
+The [browser tests](../test/provider-journey.spec.js) exercise the real SDK against an isolated local provider, including cancellation, one-time codes, email throttling, mobile use and sign-out across profiles. They do not confirm hosted email delivery or Google consent.
