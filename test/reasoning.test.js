@@ -36,7 +36,16 @@ const vote = 'With  6 +1 votes (4 binding) the release is approved'
 const cancelled =
   'The PPMC vote on this release candidate was cancelled, so this Incubator PMC vote is cancelled.'
 
-const runtime = { embed, model: MODEL }
+// Reuse the same local vectors when varying only the simulated gateway reply.
+const batches = new Map()
+const runtime = {
+  model: MODEL,
+  embed(texts) {
+    const key = JSON.stringify(texts)
+    if (!batches.has(key)) batches.set(key, embed(texts))
+    return batches.get(key)
+  },
+}
 function input(revision, texts, mode = 'standard') {
   return {
     title: 'Private review title',
@@ -53,7 +62,16 @@ const index = (passages, quote) => {
   return i
 }
 function finding(id, citations, challenge, options = {}) {
-  return { id, citations, challenge, assessment: 'direct', focus: '', link: 'single', ...options }
+  return {
+    id,
+    citations,
+    challenge,
+    assessment: 'direct',
+    focus: '',
+    comparison: '',
+    link: 'single',
+    ...options,
+  }
 }
 async function review(job, respond, overrides) {
   let calls = 0
@@ -103,7 +121,7 @@ test('semantic review requires both opt-ins and skips an empty candidate set', a
   assert.equal(none.metrics.excerpts, 0)
 })
 
-test('one metered Mastra call reviews anaphora against the earlier version in the same source', async () => {
+test('one metered Mastra call connects the feature list to its preceding version statement', async () => {
   const calls = []
   const config = { gateway: 'Mastra', gatewayKey: 'test', generator: 'test-model', projectId: 'local' }
   const meter = {
@@ -132,7 +150,11 @@ test('one metered Mastra call reviews anaphora against the earlier version in th
     assert.equal(passages[main].heading, previous)
     const reviews = [
       finding('revision', [previous], 'artifact', { focus: 'PHP 8.3' }),
-      finding('changes', [main, previous], 'impact', { link: 'version', focus: 'class constants' }),
+      finding('changes', [main, previous], 'impact', {
+        link: 'version',
+        focus: 'class constants',
+        comparison: 'PHP 8.3',
+      }),
     ]
     return Response.json(
       { choices: [{ message: { content: JSON.stringify({ reviews }) } }] },
@@ -152,7 +174,7 @@ test('one metered Mastra call reviews anaphora against the earlier version in th
     item.citations,
     [list, heading].map((quote) => ({ source: 0, quote })),
   )
-  assert.match(item.rationale, /class constants.*earlier in the same source/)
+  assert.match(item.rationale, /class constants.*earlier in the same source.*PHP 8.3/)
   assert.match(item.caveat, /existing users/)
   assert.match(item.question, /compatibility/)
   const legacy = externalEditor({ ...config, gateway: 'Vercel' }, { send, meter })
@@ -188,13 +210,14 @@ test('the critic can flag unbound sign-off and identify an earlier condition aff
     finding('changes', [index(p, event), index(p, stale)], 'baseline', {
       link: 'qualifies',
       focus: 'an event',
+      comparison: 'stale errors',
     }),
   ])
   assert.deepEqual(
     change(contextual).citations.map((c) => c.quote),
     [event, stale],
   )
-  assert.match(change(contextual).rationale, /context/)
+  assert.match(change(contextual).rationale, /an event.*context.*stale errors/)
 })
 
 test('different suites are compared across sources without turning 311 failures into a pass or conflict', async () => {
@@ -204,6 +227,7 @@ test('different suites are compared across sources without turning 311 failures 
       assessment: 'adverse',
       link: 'different_tests',
       focus: 'gcc',
+      comparison: 'acats',
     }),
   ])
   const item = result.observations[1]
@@ -262,6 +286,7 @@ test('invalid, repeated, cross-topic or unsupported evidence is discarded per re
     (a, b) => ({ citations: [a, b], link: 'version' }),
     () => ({ focus: 'constants'.slice(0, -1) }),
     () => ({ focus: event }),
+    () => ({ comparison: heading }),
     () => ({ draft: vote }),
     () => ({ challenge: 'authority' }),
   ]) {
