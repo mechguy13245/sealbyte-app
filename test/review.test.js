@@ -392,9 +392,57 @@ test('a draft with every item excluded needs an approved observation and a secon
   act(r, 'join', token, peer)
   act(r, 'sign', { name: returnArgs.name }, peer)
   assert.equal(r.report.items.length, 1)
-  assert.match(r.report.summary, /One observation was approved/)
+  assert.match(r.report.summary, /Reviewers approved 1 finding about this release: 0 supported/)
+  assert.match(r.report.summary, /Resolve the open finding/)
   assert.match(r.report.summary, /does not certify/)
   assert(!JSON.stringify(r.report).includes('budget'))
+})
+
+test('a reviewer sets the status and title that the signed report carries', () => {
+  const r = draft()
+  const correction = {
+    observationId: 'approval',
+    verdict: 'edit',
+    text: 'Approval is not complete: 3 of 4 required confirmations are recorded.',
+    kind: 'gap',
+    title: 'Approval threshold not met',
+  }
+  denied(r, 400, 'decide', { ...correction, verdict: 'accept' })
+  denied(r, 400, 'decide', { ...correction, kind: 'approved' })
+  denied(r, 400, 'decide', { ...correction, title: ' ' })
+  act(r, 'decide', correction)
+  assert.deepEqual(view(r, lead).decisions.approval, {
+    verdict: 'edit',
+    text: correction.text,
+    reason: '',
+    kind: 'gap',
+    title: 'Approval threshold not met',
+  })
+  // Support always needs a quoted excerpt, even when a reviewer asserts it.
+  const unsupported = { observationId: 'validation', verdict: 'edit', text: 'All tests passed.' }
+  denied(r, 409, 'decide', { ...unsupported, kind: 'supported' })
+  act(r, 'decide', { ...unsupported, text: 'No test run was supplied.', kind: 'gap' })
+  // A model conflict can be downgraded to a gap without its pair of excerpts.
+  act(r, 'decide', { observationId: 'revision', verdict: 'accept' })
+  const token = act(r, 'submit', { name })
+  act(r, 'join', token, peer)
+  act(r, 'sign', { name: returnArgs.name }, peer)
+  const byId = Object.fromEntries(r.report.items.map((item) => [item.id, item]))
+  assert.equal(byId.approval.kind, 'gap')
+  assert.equal(byId.approval.title, 'Approval threshold not met')
+  assert.equal(byId.approval.text, correction.text)
+  assert.equal(byId.revision.kind, 'conflict')
+  assert.equal(byId.validation.kind, 'gap')
+  assert.match(
+    r.report.summary,
+    /^Reviewers approved 3 findings about this release: 0 supported, 2 evidence gaps and 1 conflict\. Resolve the 3 open findings/,
+  )
+  const sha = (text) => createHash('sha256').update(text).digest('hex')
+  assert.deepEqual(r.report.sources, [
+    { name: 'manifest.txt', sha256: sha('Scope v2.0. Internal appendix.') },
+    { name: 'release.md', sha256: sha('Scope v2.1. Restricted budget.') },
+  ])
+  assert(verify(r.report, r.signed, keys.publicKey))
 })
 
 test('verification fails closed for malformed signatures, unexpected key material and deep input', () => {
