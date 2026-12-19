@@ -218,10 +218,12 @@ test('conditional writes, path-bound ciphertext, isolated keys and limits', asyn
     { revision: 'xy' },
     { mode: 'unknown' },
     { documents: Array(9).fill(release.documents[0]) },
+    { documents: [{ name: 'audit.pdf', text: 'a'.repeat(60001) }] },
     {
       documents: [
-        { name: 'first', text: 'a'.repeat(32000) },
-        { name: 'second', text: 'b' },
+        { name: 'first', text: 'a'.repeat(60000) },
+        { name: 'second', text: 'b'.repeat(60000) },
+        { name: 'third', text: 'c'.repeat(30001) },
       ],
     },
     {

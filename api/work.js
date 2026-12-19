@@ -15,7 +15,8 @@ function reply(res, status, data) {
   })
   res.end(JSON.stringify(data))
 }
-const limit = 384 * 1024
+// Room for 150,000 characters of evidence after JSON escaping and UTF-8 encoding.
+const limit = 1024 * 1024
 async function body(req) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']))
     fail(415, 'Use JSON for this request.')
