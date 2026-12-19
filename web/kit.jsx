@@ -145,11 +145,13 @@ export function Brand() {
   )
 }
 
-export function PrivateLink({ token, id, type, expiresAt }) {
+export function PrivateLink({ token, id, type, expiresAt, url, email, admitted }) {
   const [copied, setCopied] = useState('')
   const el = useRef(null)
   const invite = type === 'invite'
+  // A peer admission link signs the named reviewer in and then opens the invitation.
   const value =
+    url ||
     window.location.origin + '/#' + type + '/' + encodeURIComponent(id) + '/' + encodeURIComponent(token)
   async function copy() {
     try {
@@ -161,6 +163,7 @@ export function PrivateLink({ token, id, type, expiresAt }) {
       setCopied('Copy the selected link')
     }
   }
+  const expiry = expiresAt ? 'Expires ' + localDate(expiresAt) + '. ' : ''
   return (
     <div className="secret-link stack">
       <label className="field">
@@ -172,10 +175,13 @@ export function PrivateLink({ token, id, type, expiresAt }) {
       </Button>
       <p role="status" className="fine">
         {invite
-          ? 'Share privately with one independent reviewer. They will see the full evidence. '
-          : 'Recipients can view the signed report and its cited excerpts. '}
-        Workspace sign-in requirements also apply.{' '}
-        {expiresAt ? 'Expires ' + localDate(expiresAt) + '. ' : ''}
+          ? url
+            ? `This link works only for ${email}. It signs them in as a reviewer and opens this review, including its full evidence. `
+            : admitted
+              ? `${email} already has access. Send this link to them privately; they will see the full evidence. `
+              : 'Share privately with one independent reviewer. They will see the full evidence and need an approved Google account. '
+          : 'Anyone with this link can read the signed report and its cited excerpts. No account is needed. Revoke it any time. '}
+        {expiry}
         Copy before leaving this page.
       </p>
     </div>

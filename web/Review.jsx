@@ -33,6 +33,8 @@ import {
   useTask,
 } from './kit.jsx'
 import { Excerpt, Kind, Report } from './Report.jsx'
+import { kindNames } from './reportData.js'
+import { evidenceLimits } from '../lib/limits.js'
 import ReviewOverview, { goToSection, modelMode } from './ReviewOverview.jsx'
 import { EvidenceRequest, Explanation, Recheck } from './ReviewEvidence.jsx'
 import './review.css'
@@ -176,8 +178,16 @@ function Decision({ decision, item, mutate, busy, action, setAction, canResolve 
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          const value = new FormData(e.currentTarget).get('replacement')
-          save(action, edit || resolve ? { text: value } : { reason: value })
+          const form = new FormData(e.currentTarget)
+          const value = form.get('replacement')
+          save(
+            action,
+            edit
+              ? { text: value, kind: form.get('kind'), title: form.get('title') }
+              : resolve
+                ? { text: value }
+                : { reason: value },
+          )
         }}
       >
         {resolve && (
@@ -185,6 +195,43 @@ function Decision({ decision, item, mutate, busy, action, setAction, canResolve 
             Explain how the cited evidence resolves this finding. This note will appear in the report
             with the citation.
           </p>
+        )}
+        {edit && (
+          <fieldset className="verdict-choice" disabled={!!busy}>
+            <legend>Status in the signed report</legend>
+            <div className="row">
+              {Object.entries(kindNames).map(([value, name]) => (
+                <label key={value} className="verdict-option">
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={value}
+                    defaultChecked={(decision?.kind ?? item.kind) === value}
+                    disabled={value === 'supported' && !item.citations.length}
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+            <p className="fine">
+              {item.citations.length
+                ? 'Choose what the evidence shows. The report uses your status, not the AI draft’s.'
+                : 'Supported needs a quoted excerpt. Record this finding as an evidence gap or conflict.'}
+            </p>
+          </fieldset>
+        )}
+        {edit && (
+          <label className="field">
+            Finding title
+            <input
+              name="title"
+              required
+              minLength={2}
+              maxLength={80}
+              readOnly={!!busy}
+              defaultValue={decision?.title ?? item.title}
+            />
+          </label>
         )}
         <label className="field">
           {label}
@@ -264,6 +311,9 @@ function Observation({
 }) {
   const decision = record.decisions[item.id]
   const [explained, setExplained] = useState(false)
+  const edited = decision?.verdict === 'edit'
+  const kind = (edited && decision.kind) || item.kind
+  const title = (edited && decision.title) || item.title
   const canResolve =
     item.kind === 'supported' &&
     item.citations.length > 0 &&
@@ -272,7 +322,8 @@ function Observation({
         Number.isInteger(source) && quote?.trim() && record.documents[source]?.text.includes(quote),
     )
   const atLimit =
-    record.documents.length >= 8 || record.documents.reduce((n, doc) => n + doc.text.length, 0) >= 32000
+    record.documents.length >= evidenceLimits.documents ||
+    record.documents.reduce((n, doc) => n + doc.text.length, 0) >= evidenceLimits.total
   return (
     <article
       className="panel pane stack observation"
@@ -284,9 +335,15 @@ function Observation({
         <span className="mono meta">
           {String(number).padStart(2, '0')} / {item.category}
         </span>
-        <Kind value={item.kind} />
+        <Kind value={kind} />
       </div>
-      <h2 id={'title-' + item.id}>{item.title}</h2>
+      <h2 id={'title-' + item.id}>{title}</h2>
+      {kind !== item.kind && (
+        <p className="fine verdict-change">
+          The lead changed the status from {kindNames[item.kind]}. The signed report uses{' '}
+          {kindNames[kind]}.
+        </p>
+      )}
       {receipt && (
         <p className="notice success" role="status">
           {receipt}
@@ -467,7 +524,32 @@ function Name({ name, role, busy }) {
   )
 }
 
-function Approval({ record, busy, mutate, invitation, unsaved }) {
+function PeerEmail({ busy, defaultValue }) {
+  return (
+    <div className="stack">
+      <label className="field">
+        Peer reviewer’s Google email
+        <input
+          type="email"
+          name="peerEmail"
+          maxLength={254}
+          autoComplete="off"
+          spellCheck="false"
+          readOnly={!!busy}
+          defaultValue={defaultValue}
+          placeholder="name@protocol.org"
+          aria-describedby="peer-email-hint"
+        />
+      </label>
+      <p className="fine" id="peer-email-hint">
+        Recommended. The link then admits only this Google account as a reviewer, without a separate
+        approval.
+      </p>
+    </div>
+  )
+}
+
+function Approval({ record, busy, mutate, invitation, peer, unsaved }) {
   const [returning, setReturning] = useState(false)
   const lead = record.role === 'lead'
   const total = record.analysis.observations.length
@@ -488,27 +570,42 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
           <p>The independent reviewer has access. Refresh to check for changes.</p>
         ) : (
           <>
+            {peer?.error && <Problem message={peer.error} />}
             {invitation ? (
               <PrivateLink
-                key={invitation}
+                key={invitation + (peer?.url ?? '')}
                 token={invitation}
                 type="invite"
                 id={record.id}
-                expiresAt={record.inviteExpiresAt}
+                expiresAt={peer?.expiresAt ?? record.inviteExpiresAt}
+                url={peer?.url}
+                email={peer?.email}
+                admitted={peer?.admitted}
               />
             ) : (
               <p>Share the one-use invitation separately. If you no longer have it, replace it below.</p>
             )}
-            <Button
-              variant="secondary"
-              icon={RefreshCw}
-              loading={busy === 'submit'}
-              disabled={!!busy}
-              onClick={() => mutate('submit', { name: record.leadName })}
+            <form
+              data-private-form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const { peerEmail } = Object.fromEntries(new FormData(e.currentTarget))
+                mutate('submit', { name: record.leadName, peerEmail })
+              }}
             >
-              Replace invitation
-            </Button>
-            <p className="fine">Replacing the invitation revokes the current link.</p>
+              <PeerEmail busy={busy} defaultValue={peer?.email} key={peer?.email ?? 'peer'} />
+              <Button
+                type="submit"
+                variant="secondary"
+                icon={RefreshCw}
+                loading={busy === 'submit'}
+                disabled={!!busy}
+              >
+                Replace invitation
+              </Button>
+              <p className="fine">Replacing the invitation revokes the current link.</p>
+            </form>
           </>
         )}
       </div>
@@ -543,6 +640,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
         </p>
       )}
       <Name role={lead ? 'Lead' : 'Peer'} name={lead ? record.leadName : record.peerName} busy={busy} />
+      {lead && !record.peerJoined && <PeerEmail busy={busy} />}
       {lead ? (
         <>
           <Button
@@ -556,7 +654,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
           <p className="fine">
             {record.peerJoined
               ? 'Resubmitting freezes your decisions for the same reviewer.'
-              : 'This freezes your decisions and creates a one-use invitation valid for up to 24 hours. A peer can view all evidence.'}
+              : 'This freezes your decisions and creates a one-use invitation valid for up to 24 hours. A peer can view all evidence. The signed report lists every submitted source by name and fingerprint.'}
           </p>
         </>
       ) : returning ? (
@@ -596,6 +694,7 @@ function Approval({ record, busy, mutate, invitation, unsaved }) {
 
 function Sharing({ record, token, busy, mutate }) {
   const active = record.shareExpiresAt && Date.parse(record.shareExpiresAt) > Date.now()
+  const [days, setDays] = useState('3')
   return (
     <section className="panel pane stack">
       <h2>Report access</h2>
@@ -611,10 +710,23 @@ function Sharing({ record, token, busy, mutate }) {
         <p>
           {active
             ? 'The current link expires ' + localDate(record.shareExpiresAt) + '.'
-            : 'Create a read-only link to the signed edition and its cited excerpts for up to 72 hours.'}
+            : 'Create a read-only link to the signed edition and its cited excerpts. Anyone with the link can read it without an account, so signers and delegates can open it on their phones.'}
         </p>
       )}
-      <Button icon={Link2} disabled={!!busy} loading={busy === 'share'} onClick={() => mutate('share')}>
+      <label className="field">
+        Link lifetime
+        <select value={days} disabled={!!busy} onChange={(e) => setDays(e.target.value)}>
+          <option value="3">3 days</option>
+          <option value="7">7 days</option>
+          <option value="14">14 days</option>
+        </select>
+      </label>
+      <Button
+        icon={Link2}
+        disabled={!!busy}
+        loading={busy === 'share'}
+        onClick={() => mutate('share', { days: Number(days) })}
+      >
         {active ? 'Replace report link' : 'Create report link'}
       </Button>
       {active && (
@@ -821,7 +933,7 @@ export default function Review({ id, entry }) {
         setRecheck(null)
         setReceipt({ id: payload.observationId, message })
       } else setReceipt(null)
-      if (result.token) setLink({ token: result.token, version: next.version })
+      if (result.token) setLink({ token: result.token, version: next.version, peer: result.peer })
       if (next.status !== record.status) {
         const main = document.getElementById('main')
         main.focus({ preventScroll: true })
@@ -934,6 +1046,7 @@ export default function Review({ id, entry }) {
                   mutate={mutate}
                   busy={busy}
                   invitation={token}
+                  peer={token ? link.peer : null}
                   unsaved={unsaved}
                 />
               )}

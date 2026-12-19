@@ -7,6 +7,13 @@ export const verificationSteps = [
   'Compare SHA-256 of those bytes with signed.hash in lowercase hex. Verify the Base64-decoded signed.signature with Ed25519 over the same bytes using the trusted key.',
 ]
 
+export const sourcesNote = (data) =>
+  data.complete
+    ? 'Every submitted source is listed with its SHA-256 fingerprint, including sources no finding cites.'
+    : data.documents.length
+      ? 'Only documents cited in the signed findings are listed.'
+      : 'The approved findings cite no document excerpts.'
+
 export const approvalNote =
   'SealByte signs the original JSON report. Print and PDF copies are for reading. Reviewers supply their own names, so confirm their identities separately.'
 
@@ -61,9 +68,17 @@ export function reportData(report, signed) {
       const count = findings.filter((item) => item.kind === kind).length
       return { kind, count, label: kind === 'supported' || count === 1 ? label : label + 's' }
     }),
-    documents: Array.from(sources, ([name, numbers]) => ({
+    // Newer editions list every submitted source with its fingerprint, cited or not.
+    complete: Array.isArray(report.sources),
+    documents: (Array.isArray(report.sources)
+      ? report.sources.map(({ name, sha256 }) => [name, sources.get(name) ?? new Set(), sha256])
+      : Array.from(sources, ([name, numbers]) => [name, numbers])
+    ).map(([name, numbers, sha256]) => ({
       name,
-      references: (numbers.size === 1 ? 'Finding ' : 'Findings ') + [...numbers].join(', '),
+      references: numbers.size
+        ? (numbers.size === 1 ? 'Finding ' : 'Findings ') + [...numbers].join(', ')
+        : 'Not cited',
+      ...(sha256 ? { sha256 } : {}),
     })),
     findings,
     limitations: limitations(findings),

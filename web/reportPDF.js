@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import { embedFonts } from './reportFonts.js'
-import { approvalNote, kindNames, verificationSteps } from './reportData.js'
+import { approvalNote, kindNames, sourcesNote, verificationSteps } from './reportData.js'
 
 const ink = '#172823'
 const body = '#394c46'
@@ -252,16 +252,12 @@ export async function reportPDF(data) {
     },
   ])
   place([
-    ...rows('Reviewed documents', heading),
-    ...rows(
-      data.documents.length
-        ? 'Only documents cited in the signed findings are listed.'
-        : 'The approved findings cite no document excerpts.',
-      { ...small, gap: 3 },
-    ),
-    ...data.documents.flatMap(({ name, references }) =>
-      rows(name + '    /    ' + references, { size: 10, face: bold, gap: 4 }),
-    ),
+    ...rows(data.complete ? 'Submitted sources' : 'Reviewed documents', heading),
+    ...rows(sourcesNote(data), { ...small, gap: 3 }),
+    ...data.documents.flatMap(({ name, references, sha256 }) => [
+      ...rows(name + '    /    ' + references, { size: 10, face: bold, gap: sha256 ? 1 : 4 }),
+      ...(sha256 ? rows('SHA-256 ' + sha256, { ...small, gap: 4 }) : []),
+    ]),
   ])
   for (const item of data.findings) {
     const ref = item.number + ' / ' + item.category

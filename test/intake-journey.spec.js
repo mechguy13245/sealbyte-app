@@ -41,17 +41,17 @@ test('editing a long paste keeps the last line until the reviewer shortens it', 
   const editor = page.getByRole('dialog')
   const text = field(editor, 'Document text')
   const suffix = '\nFinal run failed.'
-  const pasted = results.padEnd(32000, ' ') + suffix
+  const pasted = results.padEnd(60000, ' ') + suffix
   await text.focus()
   await text.selectText()
   await page.keyboard.insertText(pasted)
   await button(editor, 'Save source').click()
   const problem = editor.getByRole('alert')
-  await expect(problem).toContainText('32,000')
+  await expect(problem).toContainText('60,000')
   await expect(problem).toBeFocused()
   await expect(text).toHaveValue(pasted)
 
-  const corrected = results.padEnd(32000 - suffix.length, ' ') + suffix
+  const corrected = results.padEnd(60000 - suffix.length, ' ') + suffix
   await text.fill(corrected)
   await button(editor, 'Save source').click()
   await expect(source).toBeFocused()

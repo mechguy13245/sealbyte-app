@@ -13,6 +13,8 @@ const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css',
   '.js': 'text/javascript',
+  // The pdf.js worker is emitted as an ES module.
+  '.mjs': 'text/javascript',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',

@@ -1,3 +1,4 @@
+import { evidenceLimits } from '../lib/limits.js'
 // These hints organize the draft only. Keep the submitted evidence byte-for-byte intact.
 const kinds = [
   ['Sign-off', /\b(?:votes?|sign[- ]?off|approved|approval|rejected|declined|vetoed)\b/i],
@@ -63,7 +64,8 @@ function unique(entries) {
 export function inspectSource({ text, name }) {
   // A paste is editable even over the limit. Don't scan an arbitrarily large
   // clipboard or infer an identifier from a truncated record.
-  if (text.length > 32000) return { titles: [], revisions: [], type: { value: 'Other' } }
+  if (text.length > evidenceLimits.perDocument)
+    return { titles: [], revisions: [], type: { value: 'Other' } }
   const raw = text.split(/\r\n?|\n/)
   const lines = raw.map((line) => line.trim().replace(/^(?:#+\s*|(?:\[[\w -]+\]\s*)+)/, ''))
   const first = lines.findIndex(Boolean)

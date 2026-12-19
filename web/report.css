@@ -137,6 +137,12 @@
 .release-sources strong {
   font-weight: 555;
 }
+/* A full fingerprint wraps under its source name instead of widening the sheet. */
+.release-sources .fingerprint {
+  grid-column: 2 / -1;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
 .release-sources span,
 .release-finding .mono {
   color: var(--quiet);

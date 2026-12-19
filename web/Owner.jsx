@@ -92,6 +92,94 @@ function invitationDestination(choice, input) {
   return route
 }
 
+// "signedIn" reads as "Signed in", not "signed In".
+const auditLabel = (action) => {
+  const words = action
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]/g, ' ')
+    .toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+// Requests from the sign-in page and the public website. Approving uses the
+// normal account approval, with the person's organization as the cohort.
+function Requests({ directory, disabled, task, mutate }) {
+  const requests = directory.requests ?? []
+  const pending = requests.filter((item) => item.status === 'pending')
+  const earlier = requests.filter((item) => item.status !== 'pending').slice(0, 20)
+  const row = (item, actions) => (
+    <li className="owner-row" key={item.id}>
+      <div className="stack">
+        <strong>{item.email}</strong>
+        <p className="fine">{[item.name, item.organization, item.topic].filter(Boolean).join(' · ')}</p>
+        {item.note && (
+          <p className="statement" dir="auto">
+            {item.note}
+          </p>
+        )}
+        <p className="fine">
+          {item.source === 'website' ? 'From sealbyte.org' : 'From the sign-in page'} ·{' '}
+          {localDate(item.createdAt)}
+          {item.status !== 'pending' ? ' · ' + item.status : ''}
+        </p>
+      </div>
+      {actions}
+    </li>
+  )
+  return (
+    <section className="panel pane stack" aria-labelledby="requests-title">
+      <h2 id="requests-title">Access requests</h2>
+      {!pending.length && <p>No pending requests.</p>}
+      <ul className="owner-list">
+        {pending.map((item) =>
+          row(
+            item,
+            <div className="account-actions">
+              <Button
+                disabled={disabled}
+                onClick={() =>
+                  task('approve-request', () =>
+                    mutate(
+                      'approveAccount',
+                      { email: item.email, cohort: item.organization.slice(0, 80) },
+                      `Approve ${item.email}${item.organization ? ' in cohort ' + item.organization : ''}? They can then sign in with Google.`,
+                      'Account approved. Tell them they can sign in now.',
+                    ),
+                  )
+                }
+              >
+                Approve account
+              </Button>
+              <Button
+                variant="text"
+                disabled={disabled}
+                onClick={() =>
+                  task('dismiss-request', () =>
+                    mutate(
+                      'dismissRequest',
+                      { id: item.id },
+                      `Dismiss the request from ${item.email}?`,
+                      'Request dismissed.',
+                    ),
+                  )
+                }
+              >
+                Dismiss
+              </Button>
+            </div>,
+          ),
+        )}
+      </ul>
+      {earlier.length > 0 && (
+        <details>
+          <summary>Earlier requests ({earlier.length})</summary>
+          <ul className="owner-list">{earlier.map((item) => row(item, null))}</ul>
+        </details>
+      )}
+    </section>
+  )
+}
+
 export default function Owner() {
   const [directory, setDirectory] = useState(null)
   const [ready, setReady] = useState(false)
@@ -321,6 +409,7 @@ export default function Owner() {
       </div>
       {directory && (
         <>
+          <Requests directory={directory} disabled={disabled} task={task} mutate={mutate} />
           <section className="panel pane stack" aria-labelledby="members-title">
             <h2 id="members-title">Access directory</h2>
             {!directory.members.length && <p>No accounts are listed.</p>}
@@ -330,8 +419,9 @@ export default function Owner() {
                   <div className="stack">
                     <strong>{member.email}</strong>
                     <p className="fine">
-                      {member.role === 'owner' ? 'Owner' : 'Member'} · {member.status} ·{' '}
-                      {member.source === 'bootstrap' ? 'Bootstrap' : 'Managed'}
+                      {{ owner: 'Owner', reviewer: 'Peer reviewer' }[member.role] || 'Member'} ·{' '}
+                      {member.status} ·{' '}
+                      {{ bootstrap: 'Bootstrap', peer: 'Peer invitation' }[member.source] || 'Managed'}
                     </p>
                     <p className="fine">
                       Cohort: {member.cohort || 'Unassigned'}
@@ -387,7 +477,9 @@ export default function Owner() {
                     <strong>{invitation.email}</strong>
                     <p className="fine">
                       {invitation.status} · Cohort: {invitation.cohort || 'Unassigned'} ·{' '}
-                      {destinationLabel(invitation.destination)}
+                      {invitation.kind === 'peer'
+                        ? 'Peer review from ' + invitation.invitedBy
+                        : destinationLabel(invitation.destination)}
                     </p>
                     <p className="fine">
                       Created {localDate(invitation.createdAt)} · Expires{' '}
@@ -430,9 +522,7 @@ export default function Owner() {
               {directory.audit.map((entry) => (
                 <li className="owner-row" key={entry.id}>
                   <div className="stack">
-                    <strong>
-                      {entry.action.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]/g, ' ')}
-                    </strong>
+                    <strong>{auditLabel(entry.action)}</strong>
                     <p className="fine">
                       {entry.actorEmail} → {entry.targetEmail}
                     </p>

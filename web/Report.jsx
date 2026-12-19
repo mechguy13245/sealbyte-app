@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import { call } from './api.js'
 import { Button, Problem, dialogTrigger, useTask } from './kit.jsx'
-import { approvalNote, kindNames, reportData, verificationSteps } from './reportData.js'
+import { approvalNote, kindNames, reportData, sourcesNote, verificationSteps } from './reportData.js'
 import './report.css'
 
 export function Kind({ value }) {
@@ -113,22 +113,23 @@ function SignedEdition({ data }) {
       </section>
 
       <section className="release-sources">
-        <h2>Reviewed documents</h2>
-        {data.documents.length ? (
-          <>
-            <p>Only documents cited in the signed findings are listed.</p>
-            <ul>
-              {data.documents.map(({ name, references }) => (
-                <li key={name}>
-                  <FileText size={16} />
-                  <strong dir="auto">{name}</strong>
-                  <span className="mono">{references}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p>The approved findings cite no document excerpts.</p>
+        <h2>{data.complete ? 'Submitted sources' : 'Reviewed documents'}</h2>
+        <p>{sourcesNote(data)}</p>
+        {data.documents.length > 0 && (
+          <ul>
+            {data.documents.map(({ name, references, sha256 }) => (
+              <li key={name}>
+                <FileText size={16} />
+                <strong dir="auto">{name}</strong>
+                <span className="mono">{references}</span>
+                {sha256 && (
+                  <span className="mono fingerprint" title={'SHA-256 ' + sha256}>
+                    SHA-256 {sha256}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

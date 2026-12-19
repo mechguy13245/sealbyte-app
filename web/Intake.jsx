@@ -18,10 +18,16 @@ import {
 import { call } from './api.js'
 import { detectRelease, documentTypes, inspectSource } from './intake-detection.js'
 import { Button, Modal, Problem, Signal, dialogTrigger, useTask } from './kit.jsx'
+import { evidenceLimits, formatCount } from '../lib/limits.js'
+import { maxPdfBytes, pdfText } from './pdf-text.js'
 import './intake.css'
 
-const limits = { count: 8, length: 32000 }
-const formats = ['.txt', '.md', '.csv', '.json']
+const limits = {
+  count: evidenceLimits.documents,
+  length: evidenceLimits.total,
+  perDocument: evidenceLimits.perDocument,
+}
+const formats = ['.txt', '.md', '.csv', '.json', '.pdf']
 const chars = (n) => n.toLocaleString('en-US')
 
 // Match the plain-text rules at intake while the original input is still editable.
@@ -278,6 +284,9 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
   const lastSource = useRef(null)
   const focusAfterChange = useRef(null)
   const { task, busy, error, setError } = useTask()
+  // PDF reading can take a few seconds. Show the page being read and what was removed.
+  const [reading, setReading] = useState(null)
+  const [notice, setNotice] = useState('')
   useLayoutEffect(() => {
     const target = focusAfterChange.current
     if (!target || busy) return
@@ -331,8 +340,11 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
     if (documents.some((doc) => !plain(doc.name))) return 'Remove control characters from source names.'
     if (documents.some((doc) => doc.text.includes('\0')))
       return 'This file contains binary data. Use plain text instead.'
+    const long = documents.find((doc) => doc.text.length > limits.perDocument)
+    if (long)
+      return `“${long.name}” has ${formatCount(long.text.length)} characters. Trim or split it to at most ${formatCount(limits.perDocument)} characters.`
     if (documents.reduce((sum, d) => sum + d.text.length, 0) > limits.length)
-      return 'Reduce the evidence to 32,000 characters in total.'
+      return `Reduce the evidence to ${formatCount(limits.length)} characters in total.`
     const invalid = documents.find((doc) => !plain(doc.text.replace(/[\r\n\t]/g, '')))
     if (invalid) return 'Remove control characters from ' + invalid.name + '. Use plain text instead.'
     const unique = new Set(documents.map((doc) => doc.name.trim().toLowerCase()))
@@ -347,14 +359,39 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
   }
   function addFiles(files) {
     if (!files.length || busy) return
+    setNotice('')
     task('upload', async () => {
       if (count + files.length > limits.count)
         throw Error('Use up to eight evidence sources, including pasted notes.')
       const incoming = []
+      const notes = []
       for (const file of files) {
-        if (!formats.some((f) => file.name.toLowerCase().endsWith(f)))
-          throw Error('Use plain text files in TXT, MD, CSV or JSON format.')
-        if (file.size > limits.length * 4) throw Error('This file exceeds the 32,000 character limit.')
+        const lower = file.name.toLowerCase()
+        if (!formats.some((f) => lower.endsWith(f))) throw Error('Use TXT, MD, CSV, JSON or PDF files.')
+        if (lower.endsWith('.pdf')) {
+          if (file.size > maxPdfBytes)
+            throw Error(file.name + ' is larger than 25 MB. Use a smaller PDF.')
+          setReading({ name: file.name })
+          try {
+            const { sources, removed } = await pdfText(file, (page, pages) =>
+              setReading({ name: file.name, page, pages }),
+            )
+            incoming.push(...sources)
+            if (removed)
+              notes.push(
+                `Removed ${formatCount(removed)} code ${removed === 1 ? 'line' : 'lines'} from ${file.name}.`,
+              )
+            if (sources.length > 1)
+              notes.push(`Split ${file.name} into ${sources.length} sources by page.`)
+          } finally {
+            setReading(null)
+          }
+          continue
+        }
+        if (file.size > limits.perDocument * 4)
+          throw Error(
+            `${file.name} exceeds the ${formatCount(limits.perDocument)} character limit for one source.`,
+          )
         let content
         try {
           content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
@@ -368,6 +405,7 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
       if (problem) throw Error(problem)
       focusAfterChange.current = lastSource
       update({ docs: combined })
+      setNotice(notes.join(' '))
     })
   }
   function submit(event) {
@@ -556,13 +594,15 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
                     Add files
                   </Button>
                   <span className={'mono meta' + (length > limits.length ? ' over' : '')}>
-                    {chars(length)} / 32,000
+                    {chars(length)} / {formatCount(limits.length)}
                   </span>
                 </div>
               </div>
             )}
             <div className="evidence-foot row between">
-              <span className="fine">TXT, MD, CSV or JSON · 32,000 characters total</span>
+              <span className="fine">
+                TXT, MD, CSV, JSON or PDF · up to {formatCount(limits.perDocument)} characters per source
+              </span>
               {(draft !== emptyDraft || allowExternal) && (
                 <Button
                   variant="text"
@@ -575,6 +615,17 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
                 </Button>
               )}
             </div>
+            {reading && (
+              <p className="fine reading" role="status">
+                Reading {reading.name}
+                {reading.pages ? ` · page ${reading.page} of ${reading.pages}` : '…'}
+              </p>
+            )}
+            {notice && !error && (
+              <p className="notice" role="status">
+                {notice}
+              </p>
+            )}
             <Problem message={error} />
           </div>
           <div className="pane confirm-release">

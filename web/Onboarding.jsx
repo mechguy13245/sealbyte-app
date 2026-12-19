@@ -24,10 +24,24 @@ export function Welcome({ token, session, sync }) {
   return (
     <section className="center-card panel pane stack">
       <LockKeyhole size={28} />
-      <h1>You’re invited to SealByte</h1>
-      <p>
-        Use the Google account the owner invited. Accepting gives you your own private review workspace.
-      </p>
+      {info?.kind === 'peer' ? (
+        <>
+          <h1>You’re invited to peer-review a release</h1>
+          <p>
+            <strong>{info.invitedBy}</strong> asked you to be the independent reviewer. You’ll see the
+            release documents, AI findings and the lead’s decisions, then sign the report or return it
+            for changes. Use the Google account this invitation was sent to.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>You’re invited to SealByte</h1>
+          <p>
+            Use the Google account the owner invited. Accepting gives you your own private review
+            workspace.
+          </p>
+        </>
+      )}
       <Problem message={error} />
       {info ? (
         <>

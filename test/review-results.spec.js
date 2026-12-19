@@ -74,9 +74,13 @@ test('a GCC result moves from missing evidence to a cited failure and stays unre
   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
   const picker = dialog.getByLabel('Evidence file')
   const file = { mimeType: 'text/plain', buffer: Buffer.from(summary) }
+  await picker.setInputFiles({ ...file, name: 'gcc.docx' })
+  await click(dialog, recheck)
+  await expect(dialog.getByRole('alert')).toContainText('TXT, MD, CSV, JSON or PDF')
+  // A text file renamed to .pdf is read as a PDF and refused without crashing the dialog.
   await picker.setInputFiles({ ...file, name: 'gcc.pdf' })
   await click(dialog, recheck)
-  await expect(dialog.getByRole('alert')).toContainText('TXT, MD, CSV or JSON')
+  await expect(dialog.getByRole('alert')).toContainText('Check that it is a valid PDF')
   await picker.setInputFiles({ ...file, name: 'gcc Summary.txt' })
   await click(dialog, recheck)
   await expect(finding).toBeFocused()

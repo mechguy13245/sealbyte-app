@@ -399,16 +399,14 @@ test('DemoShop pending approval survives the complete Google-only Standard revie
       await expect(viewer.getByRole('article')).toHaveCount(0)
     })
 
-    await test.step('private sharing is account-gated, read-only, isolated and revocable', async () => {
+    await test.step('a shared report opens without an account, read-only, isolated and revocable', async () => {
       await button(lead, 'Create report link').click()
       sharedLink = await field(lead, 'Read-only report link').inputValue()
+      // A multisig signer opens the link from chat with no SealByte account.
       await viewer.goto(sharedLink)
       await expect(viewer).toHaveURL(app.origin + '/#report')
-      await expect(viewer.getByRole('heading', { name: 'Sign in to SealByte' })).toBeVisible()
-      await expect(viewer.getByText(approvalEdit, { exact: true })).toHaveCount(0)
-      app.provider.email = reader
-      await button(viewer.getByRole('main'), 'Continue with Google').click()
       await expect(button(viewer, 'Download JSON')).toBeVisible()
+      await expect(viewer.getByRole('heading', { name: 'Sign in to SealByte' })).toHaveCount(0)
       await expect(viewer.locator('body')).not.toContainText(sharedLink.split('/').at(-1))
       await button(viewer, 'Verify signature').click()
       await expect(viewer.getByText(/Signature verified/)).toBeVisible()
@@ -417,10 +415,11 @@ test('DemoShop pending approval survives the complete Google-only Standard revie
         await expect(viewer.getByText(privateText, { exact: true })).toHaveCount(0)
       for (const action of ['Edit', 'Sign report', 'Delete review', 'Create report link'])
         await expect(button(viewer, action)).toHaveCount(0)
-      expect((await post(viewer, app, 'get', { id })).status()).toBe(404)
+      // The link grants the signed edition only, never the review or its evidence.
+      expect((await post(viewer, app, 'get', { id })).status()).toBe(403)
       expect((await post(ownerPage, app, 'get', { id })).status()).toBe(404)
       await viewer.getByRole('navigation').getByRole('link', { name: 'Review history' }).click()
-      await expect(viewer.getByText('No reviews in this session')).toBeVisible()
+      await expect(viewer.getByRole('heading', { name: 'Sign in to SealByte' })).toBeVisible()
       await button(lead, 'Revoke report link').click()
       await expect(button(lead, 'Create report link')).toBeVisible()
       await viewer.goto(sharedLink)

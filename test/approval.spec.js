@@ -227,7 +227,9 @@ test('replace and delete report links, keep private decisions off shared and pri
   await expect(
     reader.getByText(/Private exclusion|Internal review note|Private review history/),
   ).toHaveCount(0)
-  await expect(reader.getByText('One observation was approved', { exact: false })).toBeVisible()
+  await expect(
+    reader.getByText('Reviewers approved 1 finding about this release', { exact: false }),
+  ).toBeVisible()
   await expect(button(reader, 'Create report link')).toHaveCount(0)
   await expect(button(reader, 'Delete review')).toHaveCount(0)
   await expect(reader.getByRole('link', { name: 'Reassess' })).toHaveCount(0)

@@ -327,25 +327,22 @@ test.describe('controlled local Google provider', () => {
     )
   }
 
-  test('private routes are gated before loading history, drafts, invitations or reports', async ({
+  test('private routes are gated before loading history, drafts or invitations', async ({
     app,
     page,
   }) => {
     const requests = workRequests(page, app.origin)
-    for (const route of [
-      'new',
-      'history',
-      'review/id',
-      'reassess/id',
-      'invite/id/token',
-      'report/id/token',
-    ]) {
+    for (const route of ['new', 'history', 'review/id', 'reassess/id', 'invite/id/token']) {
       await page.goto(app.origin + '/#' + route)
       await gated(page)
       await expect(button(page, 'Join review')).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Review history' })).toHaveCount(0)
     }
-    expect(requests.map((r) => r.action)).toEqual(Array(6).fill('list'))
+    expect(requests.map((r) => r.action)).toEqual(Array(5).fill('list'))
+    // A shared report link is its own access: no sign-in gate, and a bad link reveals nothing.
+    await page.goto(app.origin + '/#report/' + crypto.randomUUID() + '/' + 'x'.repeat(43))
+    await expect(page.getByRole('alert')).toContainText(/unavailable or expired/)
+    await expect(page.getByRole('heading', { name: 'Sign in to SealByte', exact: true })).toHaveCount(0)
     await button(page, 'Sign in').click()
     await expect(page.getByRole('dialog')).toContainText('Only approved Google accounts')
     await noLegacyAccess(page)

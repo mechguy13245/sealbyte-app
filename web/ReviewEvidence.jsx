@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Check, Copy, Paperclip, RefreshCw, X } from 'lucide-react'
 import { Button, Modal, Problem, useTask } from './kit.jsx'
 import { modelMode } from './ReviewOverview.jsx'
+import { evidenceLimits, formatCount } from '../lib/limits.js'
+import { maxPdfBytes, pdfText } from './pdf-text.js'
 
 const checks = {
   revision:
@@ -81,20 +83,37 @@ async function documentFrom(form, record, item) {
   let text = form.get('text') || ''
   let name = form.get('name').trim()
   if (file?.name) {
-    if (!/\.(txt|md|csv|json)$/i.test(file.name)) throw Error('Choose a TXT, MD, CSV or JSON file.')
-    if (file.size > 32000 * 4) throw Error('Use up to 32,000 characters across all sources.')
-    try {
-      text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
-    } catch {
-      throw Error('Could not read this file. Save it as UTF-8 plain text and try again.')
+    if (!/\.(txt|md|csv|json|pdf)$/i.test(file.name))
+      throw Error('Choose a TXT, MD, CSV, JSON or PDF file.')
+    if (/\.pdf$/i.test(file.name)) {
+      if (file.size > maxPdfBytes) throw Error(file.name + ' is larger than 25 MB. Use a smaller PDF.')
+      // A recheck adds one source. A PDF that needs splitting belongs in a new review.
+      const { sources } = await pdfText(file)
+      if (sources.length > 1)
+        throw Error(
+          `${file.name} needs more than one source. Add its relevant pages as text, or start a new review.`,
+        )
+      text = sources[0].text
+    } else {
+      if (file.size > evidenceLimits.perDocument * 4)
+        throw Error(`Use up to ${formatCount(evidenceLimits.perDocument)} characters for one source.`)
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+      } catch {
+        throw Error('Could not read this file. Save it as UTF-8 plain text and try again.')
+      }
     }
     name ||= file.name
   }
   if (!text?.trim()) throw Error('Paste evidence or choose a file containing text.')
   if (!text.isWellFormed() || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(text.replace(/[\r\n\t]/g, '')))
     throw Error('Remove binary data and control characters. Use plain text only.')
-  if (record.documents.reduce((total, doc) => total + doc.text.length, text.length) > 32000)
-    throw Error('Use up to 32,000 characters across all sources.')
+  if (text.length > evidenceLimits.perDocument)
+    throw Error(`Use up to ${formatCount(evidenceLimits.perDocument)} characters for one source.`)
+  if (
+    record.documents.reduce((total, doc) => total + doc.text.length, text.length) > evidenceLimits.total
+  )
+    throw Error(`Use up to ${formatCount(evidenceLimits.total)} characters across all sources.`)
   const names = new Set(record.documents.map((doc) => doc.name.toLowerCase()))
   if (!name) {
     let n = 1
@@ -113,7 +132,10 @@ export function Recheck({ item, adding, record, busy, error, mutate, dismiss }) 
   const picker = useRef(null)
   const { task, busy: reading, error: problem, setError } = useTask()
   const locked = !!busy || !!reading
-  const remaining = record.documents.reduce((n, doc) => n - doc.text.length, 32000)
+  const remaining = Math.min(
+    evidenceLimits.perDocument,
+    record.documents.reduce((n, doc) => n - doc.text.length, evidenceLimits.total),
+  )
   function changed() {
     setConsent(false)
     setError('')
@@ -158,7 +180,7 @@ export function Recheck({ item, adding, record, busy, error, mutate, dismiss }) 
                 hidden
                 aria-label="Evidence file"
                 type="file"
-                accept=".txt,.md,.csv,.json"
+                accept=".txt,.md,.csv,.json,.pdf"
                 name="file"
                 ref={picker}
                 disabled={locked || pasted}

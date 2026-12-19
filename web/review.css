@@ -285,3 +285,47 @@
 .recheck-form .fine {
   font-size: 12px;
 }
+
+/* Reviewer verdicts */
+.verdict-choice {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.verdict-choice legend {
+  padding-inline: 4px;
+  font-size: 14px;
+}
+.verdict-choice .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.verdict-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 11px;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.verdict-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--mist);
+}
+.verdict-option:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.verdict-change {
+  color: var(--quiet);
+}
+.review-tally {
+  font-weight: 450;
+}

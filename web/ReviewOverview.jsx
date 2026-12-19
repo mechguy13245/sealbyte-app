@@ -59,8 +59,27 @@ function nextStep(record, pending) {
   return 'Verify the cited records before peer review. Evidence alone cannot establish release safety.'
 }
 
+// The lead's edited status and title replace the AI draft's everywhere they appear.
+export function reviewed(item, decision) {
+  if (decision?.verdict !== 'edit') return item
+  return { ...item, kind: decision.kind || item.kind, title: decision.title || item.title }
+}
+
+function outcome(items, decisions) {
+  if (!items.length) return 'No findings returned'
+  const included = items.filter((item) => decisions[item.id]?.verdict !== 'exclude')
+  const open = included.filter((item) => item.kind !== 'supported').length
+  const supported = included.length - open
+  if (open) return 'Not ready to sign · ' + open + (open === 1 ? ' open finding' : ' open findings')
+  if (supported === items.length) return 'All ' + items.length + ' topics supported'
+  return supported + ' of ' + items.length + ' topics supported'
+}
+
 export default function ReviewOverview({ record }) {
-  const { observations, metrics } = record.analysis
+  const { metrics } = record.analysis
+  const observations = record.analysis.observations.map((item) =>
+    reviewed(item, record.decisions[item.id]),
+  )
   const sections = groups.map(([id, Icon, label, empty]) => ({
     id,
     Icon,
@@ -85,13 +104,15 @@ export default function ReviewOverview({ record }) {
         <h2 className="chip-line" id="overview-title">
           Executive overview
         </h2>
-        <p className="review-outcome">
-          {ordered.length
-            ? `${supported} of ${ordered.length} topics supported`
-            : 'No findings returned'}
-        </p>
+        <p className="review-outcome">{outcome(ordered, record.decisions)}</p>
         <p className="review-mode">
           <Check size={15} /> {modelStatus(record)}
+          {ordered.length > 0 && (
+            <span className="review-tally">
+              {' · '}
+              {supported} of {ordered.length} topics supported
+            </span>
+          )}
         </p>
       </div>
       {ordered.length > 0 && (

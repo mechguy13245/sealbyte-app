@@ -370,7 +370,8 @@ test('an already signed-in recipient accepts without a second Google exchange', 
   }
 })
 
-for (const kind of ['admission', 'invite', 'report']) {
+// A report link needs no sign-in, so only admission and peer links continue after Google.
+for (const kind of ['admission', 'invite']) {
   test(`Google cancellation retries the original ${kind} continuation directly`, async ({
     page,
     app,
@@ -404,7 +405,8 @@ for (const kind of ['admission', 'invite', 'report']) {
 }
 
 for (const type of ['review', 'invite', 'report']) {
-  test(
+  // A report link opens without sign-in; its admission destination is still tested below.
+  ;(type === 'report' ? test.skip : test)(
     'Google continuation preserves the server-bound ' + type + ' destination',
     async ({ page, app }) => {
       const id = randomUUID()

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { call } from './api.js'
 import Account, { callback, GoogleSignIn } from './Account.jsx'
+import RequestAccess from './RequestAccess.jsx'
 import { draftSync } from './draft.js'
 import { currentHash, restartAt, signInDestination } from './routes.js'
 import Owner, { Pilot } from './Owner.jsx'
@@ -47,7 +48,8 @@ function Header({ hash, session, drafts, sync }) {
         <Brand />
         <nav aria-label="Workspace" className={session?.access?.owner ? 'owner-nav' : undefined}>
           {[
-            ['new', 'New review', Plus],
+            // A peer reviewer account cannot start reviews of its own.
+            ...(session?.access?.reviewer ? [] : [['new', 'New review', Plus]]),
             ['history', 'Review history', History],
             ['verify', 'Verify report', FileCheck2],
             ['plans', 'Plans', CreditCard],
@@ -224,8 +226,9 @@ function AccessGate({ session, sync, error, retry, hash, resume }) {
     <div className="center-card panel pane stack">
       <LockKeyhole size={28} />
       <h1>Sign in to SealByte</h1>
-      <p>Only approved Google accounts can access this workspace. New accounts cannot sign up.</p>
-      <p>Ask the workspace owner to approve your Google account before signing in.</p>
+      <p>
+        SealByte is in a private pilot. Sign in with an approved Google account, or request access below.
+      </p>
       <Problem message={error} />
       <GoogleSignIn session={session} sync={sync} returnTo={signInDestination(hash)} resume={resume} />
       {error && (
@@ -233,7 +236,10 @@ function AccessGate({ session, sync, error, retry, hash, resume }) {
           Retry
         </Button>
       )}
-      <p className="fine">You can verify a report or view plans without signing in.</p>
+      <RequestAccess />
+      <p className="fine">
+        You can verify a report, open a shared report link or view plans without signing in.
+      </p>
     </div>
   )
 }
@@ -259,7 +265,7 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
         restartAt(finished.returnTo, sync)
         return
       }
-      if (session.access?.required && !session.access.allowed) return
+      if (session.access?.required && !session.access.allowed && route !== 'report') return
       if (session.profile && route === 'new') await sync.load(draftRef)
       if (
         (route === 'report' || route === 'invite') &&
@@ -288,7 +294,7 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
   if (
     loaded?.session.access?.required &&
     !loaded.session.access.allowed &&
-    !['verify', 'plans', 'welcome'].includes(route)
+    !['verify', 'plans', 'welcome', 'report'].includes(route)
   )
     return (
       <AccessGate
@@ -337,6 +343,20 @@ function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, 
       )
     case 'new':
     case 'reassess':
+      if (loaded.session.access?.reviewer)
+        return (
+          <div className="center-card panel pane stack">
+            <UserRoundCheck size={28} />
+            <h1>You’re signed in as a peer reviewer</h1>
+            <p>
+              Your account can review and sign the releases you are invited to. To start your own
+              reviews, ask a SealByte owner for a workspace.
+            </p>
+            <a className="btn secondary" href="#history">
+              Your reviews
+            </a>
+          </div>
+        )
       return (
         <Intake
           draftRef={draftRef}
