@@ -1,0 +1,189 @@
+{
+  "model": "MiniLM-L6-v2 · 751bff3",
+  "node": "v22.23.4",
+  "codes": { "supported": "S", "gap": "G", "conflict": "C" },
+  "costUsd": { "externalPerReview": 0, "externalTotal": 0, "localCompute": null },
+  "development": {
+    "sha256": "e4a62e60b21a3fe856ec3c39027b8d77fe6285c7634d9caa8d473667470dfd0d",
+    "cases": 65,
+    "exactCases": 65,
+    "labels": 333,
+    "matched": 333,
+    "accuracy": 1,
+    "perLabel": {
+      "supported": {
+        "expected": 129,
+        "predicted": 129,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 1
+      },
+      "gap": { "expected": 204, "predicted": 204, "falsePositives": 0, "precision": 1, "recall": 1 },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 129, "G": 0, "C": 0 },
+      "G": { "S": 0, "G": 204, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 136,
+    "latencyMs": { "p50": 198, "p95": 270 },
+    "miscoded": []
+  },
+  "holdout": {
+    "sha256": "513a9453d7c0da261dbc42c04a96f53f95eb7bc10ee4746678a69c0ea1032f41",
+    "cases": 36,
+    "exactCases": 35,
+    "labels": 156,
+    "matched": 155,
+    "accuracy": 0.99359,
+    "perLabel": {
+      "supported": {
+        "expected": 65,
+        "predicted": 64,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 0.984615
+      },
+      "gap": { "expected": 91, "predicted": 92, "falsePositives": 1, "precision": 0.98913, "recall": 1 },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 64, "G": 1, "C": 0 },
+      "G": { "S": 0, "G": 91, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 75,
+    "latencyMs": { "p50": 171, "p95": 252 },
+    "miscoded": [{ "id": "hold-gcc-793072-libatomic", "expected": "GSG", "predicted": "GGG" }]
+  },
+  "replication": {
+    "sha256": "95657186e2dba3fcddd840d86476fdca890f9512f194f3fc60c44f2c275c6b30",
+    "cases": 30,
+    "exactCases": 9,
+    "labels": 141,
+    "matched": 113,
+    "accuracy": 0.801418,
+    "perLabel": {
+      "supported": {
+        "expected": 57,
+        "predicted": 29,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 0.508772
+      },
+      "gap": { "expected": 84, "predicted": 112, "falsePositives": 28, "precision": 0.75, "recall": 1 },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 29, "G": 28, "C": 0 },
+      "G": { "S": 0, "G": 84, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 42,
+    "latencyMs": { "p50": 171, "p95": 334 },
+    "miscoded": [
+      { "id": "fresh-suse-kde", "expected": "SGG", "predicted": "GGG" },
+      { "id": "fresh-suse-yast", "expected": "SSG", "predicted": "GGG" },
+      { "id": "fresh-fedora-podman", "expected": "SSG", "predicted": "GGG" },
+      { "id": "fresh-pytest-tests", "expected": "SSG", "predicted": "SGG" },
+      { "id": "fresh-serde-ci", "expected": "GSG", "predicted": "GGG" },
+      { "id": "fresh-flink-1206", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-lucene-900-rc2", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-lucene-980-rc1", "expected": "SGS", "predicted": "SGG" },
+      { "id": "fresh-cassandra-414", "expected": "SGS", "predicted": "SGG" },
+      { "id": "fresh-airflow-250", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-tomcat-7030", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-netbeans-122", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-ambari-210-rc1", "expected": "GGS", "predicted": "GGG" },
+      { "id": "fresh-k2-scope", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-jupiter-scope", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-miden-diff", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-uma-dispute-router", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-openssh-99", "expected": "SGGGSS", "predicted": "SGGGGG" },
+      { "id": "fresh-vlc-vetinari", "expected": "GGGGSG", "predicted": "GGGGGG" },
+      { "id": "fresh-debian-bookworm", "expected": "SGGGSS", "predicted": "SGGGGG" },
+      { "id": "fresh-freebsd-142", "expected": "SGGGSS", "predicted": "SGGGSG" }
+    ]
+  },
+  "firstReviewMs": 422,
+  "combined": {
+    "cases": 131,
+    "exactCases": 109,
+    "labels": 630,
+    "matched": 601,
+    "accuracy": 0.953968,
+    "perLabel": {
+      "supported": {
+        "expected": 251,
+        "predicted": 222,
+        "falsePositives": 0,
+        "precision": 1,
+        "recall": 0.884462
+      },
+      "gap": {
+        "expected": 379,
+        "predicted": 408,
+        "falsePositives": 29,
+        "precision": 0.928922,
+        "recall": 1
+      },
+      "conflict": {
+        "expected": 0,
+        "predicted": 0,
+        "falsePositives": 0,
+        "precision": null,
+        "recall": null
+      }
+    },
+    "confusion": {
+      "S": { "S": 222, "G": 29, "C": 0 },
+      "G": { "S": 0, "G": 379, "C": 0 },
+      "C": { "S": 0, "G": 0, "C": 0 }
+    },
+    "exactCitations": 253,
+    "latencyMs": { "p50": 183, "p95": 270 },
+    "miscoded": [
+      { "id": "hold-gcc-793072-libatomic", "expected": "GSG", "predicted": "GGG" },
+      { "id": "fresh-suse-kde", "expected": "SGG", "predicted": "GGG" },
+      { "id": "fresh-suse-yast", "expected": "SSG", "predicted": "GGG" },
+      { "id": "fresh-fedora-podman", "expected": "SSG", "predicted": "GGG" },
+      { "id": "fresh-pytest-tests", "expected": "SSG", "predicted": "SGG" },
+      { "id": "fresh-serde-ci", "expected": "GSG", "predicted": "GGG" },
+      { "id": "fresh-flink-1206", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-lucene-900-rc2", "expected": "SGGGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-lucene-980-rc1", "expected": "SGS", "predicted": "SGG" },
+      { "id": "fresh-cassandra-414", "expected": "SGS", "predicted": "SGG" },
+      { "id": "fresh-airflow-250", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-tomcat-7030", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-netbeans-122", "expected": "SGSGGS", "predicted": "SGGGGG" },
+      { "id": "fresh-ambari-210-rc1", "expected": "GGS", "predicted": "GGG" },
+      { "id": "fresh-k2-scope", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-jupiter-scope", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-miden-diff", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-uma-dispute-router", "expected": "SGGSGG", "predicted": "SGGGGG" },
+      { "id": "fresh-openssh-99", "expected": "SGGGSS", "predicted": "SGGGGG" },
+      { "id": "fresh-vlc-vetinari", "expected": "GGGGSG", "predicted": "GGGGGG" },
+      { "id": "fresh-debian-bookworm", "expected": "SGGGSS", "predicted": "SGGGGG" },
+      { "id": "fresh-freebsd-142", "expected": "SGGGSS", "predicted": "SGGGSG" }
+    ]
+  }
+}
