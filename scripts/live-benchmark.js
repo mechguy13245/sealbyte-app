@@ -91,8 +91,10 @@ for (const id of chosen) {
     allowExternal: true,
     reasoning: true,
   })
+  let finished
   try {
     const { record } = await request('run', { id: initial.id, version: initial.version })
+    finished = record
     if (record.status !== 'review') throw Error('Analysis failed for ' + id)
     const score = scoreAnalysis(row, record.analysis)
     const { generated, reviewed, rejected, excerpts } = record.analysis.metrics
@@ -107,8 +109,10 @@ for (const id of chosen) {
     results.push(result)
     console.error(JSON.stringify({ commit, ...result }))
   } finally {
-    const { record } = await request('get', { id: initial.id })
-    await request('remove', { id: initial.id, version: record.version })
+    // A successful run already returned the current version. Avoid an extra
+    // storage read just to delete it. Never repeat a billable run on failure.
+    const current = finished ?? (await request('get', { id: initial.id })).record
+    await request('remove', { id: initial.id, version: current.version })
   }
 }
 if ((await request('list')).records.length) throw Error('Expected a clean workspace')
