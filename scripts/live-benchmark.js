@@ -1,9 +1,10 @@
 // Paid, opt-in integration check. Never run in CI. Uses only the named, public
-// development records and a new guest session. Never emits a cookie or review ID.
+// records and a new guest session. Never emits a cookie or review ID.
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { scoreAnalysis, summarize } from './benchmark.js'
-if (process.argv.length !== 3 || process.argv[2] !== '--send-public-excerpts')
+const extra = process.argv[3] === '--include-replication'
+if (process.argv.length !== (extra ? 4 : 3) || process.argv[2] !== '--send-public-excerpts')
   throw Error('Requires explicit --send-public-excerpts permission.')
 const origin = 'https://sealbyte-app.vercel.app'
 const endpoint = origin + '/api/work'
@@ -24,6 +25,21 @@ const chosen = [
 const cases = JSON.parse(
   await readFile(new URL('../evaluation/development.json', import.meta.url), 'utf8'),
 )
+if (extra) {
+  chosen.push(
+    'fresh-suse-kde',
+    'fresh-pytest-tests',
+    'fresh-serde-ci',
+    'fresh-flink-1206',
+    'fresh-lucene-980-rc1',
+    'fresh-miden-diff',
+    'fresh-openssh-99',
+    'fresh-debian-bookworm',
+  )
+  cases.push(
+    ...JSON.parse(await readFile(new URL('../evaluation/replication.json', import.meta.url), 'utf8')),
+  )
+}
 let cookie, workspace
 async function request(action, payload = {}) {
   const res = await fetch(endpoint, {
@@ -35,7 +51,10 @@ async function request(action, payload = {}) {
   })
   const refreshed = res.headers.getSetCookie().find((s) => s.startsWith('__Host-sealbyte_v1='))
   if (refreshed) cookie = refreshed.split(';')[0]
-  if (!res.ok) throw Error(action + ' returned ' + res.status)
+  if (!res.ok) {
+    const limit = res.status === 429 ? ' Usage limit reached. Do not retry until the window resets.' : ''
+    throw Error(action + ' returned ' + res.status + '.' + limit)
+  }
   return res.json()
 }
 async function revision() {

@@ -23,9 +23,15 @@ The withheld sample had 65 supported findings and 91 gaps. The engine classified
 
 Subsequent runs on these 101 records are regression checks. Only the first run of new blinded cases measures performance before learning from those labels.
 
+## Independent replication
+
+A second reviewer prepared [30 further cases](../evaluation/replication.md) from 16 hosts, excluding all earlier source URLs, excerpts and revisions. These are agent labels, without human adjudication. On the [frozen first run](../evaluation/replication-first-run.json), 113 of 141 topic decisions matched and 9 of 30 reviews matched in full. The model found 29 of 57 supported findings, marked 28 as gaps and mislabeled zero gaps as supported. All 42 citations were literal excerpts. Missing formats included compact CI exports, vote-result language and repository boundaries.
+
+This score describes a different mix of sources from the initial withheld set. Neither score estimates population accuracy. The two fresh samples had no labeled conflicts. Later changes to readers were informed by those cases. Use `node scripts/benchmark.js --replication` for a retrospective check across all 131 releases. Future release assessments need new labels frozen before testing.
+
 ## Optional live integration check
 
-`node scripts/live-benchmark.js --send-public-excerpts` sends selected excerpts from 12 named development records to the configured production Mastra model. Run only with authorization and remaining gateway and network quota. Each case uses a creation and run request. The script removes the review after analysis, checks that its workspace is empty and reports timing separately from local inference. It never approves or signs on anyone’s behalf. Production results depend on the provider. A reviewer can disagree with an interpretation or request stronger linkage to a version.
+`node scripts/live-benchmark.js --send-public-excerpts` sends selected excerpts from 12 named development records to the configured production Mastra model. Run only with authorization and remaining gateway and network quota. Each case uses a creation and run request. The script removes the review after analysis, checks that its workspace is empty and reports timing separately from local inference. It never approves or signs on anyone’s behalf. The optional second flag `--include-replication` adds eight public records, for 20 reviews and up to 20 paid requests. Production results depend on the provider. A reviewer can disagree with an interpretation or request stronger linkage to a version.
 
 `npm run test:legacy` retains the original ten synthetic narratives as software regression tests only. No synthetic case counts toward public evidence results.
 

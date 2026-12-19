@@ -81,6 +81,8 @@ The interactive path works without an external job service or model API. If Inng
 
 ## Verification
 
+See [real-data methodology and first-run results](docs/evaluation.md) before interpreting the scores. Each evaluation is specific to its selected excerpts.
+
 ```sh
 npm run check
 npx playwright install chromium --only-shell
