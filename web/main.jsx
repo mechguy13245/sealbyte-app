@@ -311,9 +311,12 @@ function App() {
       event.returnValue = true
     }
     const update = () => {
+      // Opening the original URL a second time is a fresh access request,
+      // even if the previous sanitized page is still mounted in this tab.
+      const privateLink = /^#(?:report|invite)\//.test(window.location.hash)
       const hash = currentHash()
       const previous = active.current
-      if (previous.hash === hash) return
+      if (previous.hash === hash && !privateLink) return
       if (
         previous.hash.startsWith('review/') &&
         unsavedReview() &&
@@ -324,7 +327,11 @@ function App() {
       }
       const entry = target.current
       target.current = null
-      active.current = { hash, entry: hash === 'review/' + entry?.record.id ? entry : null }
+      active.current = {
+        hash,
+        navigation: (previous.navigation ?? 0) + 1,
+        entry: hash === 'review/' + entry?.record.id ? entry : null,
+      }
       setPage(active.current)
     }
     window.addEventListener('beforeunload', beforeUnload)
@@ -362,7 +369,7 @@ function App() {
           setSession={setSession}
           sync={sync}
           auth={auth}
-          key={page.hash}
+          key={page.navigation ?? 0}
           {...page}
           draftRef={drafts.current.get(page.hash)}
           openRecord={openRecord}
