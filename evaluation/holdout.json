@@ -133,83 +133,91 @@
     "reason": "Seven binding votes carry this candidate. The message reports no checks."
   },
   {
-    "id": "hold-brickken-scope",
-    "title": "Brickken Protocol v2 Audit",
-    "revision": "8394e34",
+    "id": "hold-kafka-372",
+    "title": "[RESULT] [VOTE] Release Kafka version 3.7.2",
+    "revision": "3.7.2",
     "mode": "standard",
-    "url": "https://www.openzeppelin.com/news/brickken-protocol-v2-audit",
+    "url": "https://www.mail-archive.com/dev@kafka.apache.org/msg146077.html",
     "documents": [
       {
-        "name": "brickken-scope-scope.txt",
-        "text": "OpenZeppelin audited the brickken/brickken-protocol-v2 repository at commit 8394e34."
-      }
-    ],
-    "expected": "SGGSGG",
-    "reason": "The audit pins the Brickken repository to this commit. It gives no test result, release vote, delivery record or remaining task."
-  },
-  {
-    "id": "hold-nimiq-scope",
-    "title": "Nimiq GaslessTransfer Audit",
-    "revision": "837fb6b",
-    "mode": "standard",
-    "url": "https://www.openzeppelin.com/news/nimiq-gaslesstransfer-audit",
-    "documents": [
-      {
-        "name": "nimiq-scope-scope.txt",
-        "text": "OpenZeppelin performed an audit of the NimiqToolbox/gasless-transfer repository at commit 837fb6b."
-      }
-    ],
-    "expected": "SGGSGG",
-    "reason": "The review identifies the GaslessTransfer repository and commit. Its scope statement makes no other release claims."
-  },
-  {
-    "id": "hold-spiko-scope",
-    "title": "Spiko InstantRedemption Audit",
-    "revision": "9c46d43",
-    "mode": "standard",
-    "url": "https://www.openzeppelin.com/news/spiko-instantredemption-audit",
-    "documents": [
-      {
-        "name": "spiko-scope-scope.txt",
-        "text": "OpenZeppelin performed an audit of the spiko-tech/contracts repository at commit 9c46d43."
-      }
-    ],
-    "expected": "SGGSGG",
-    "reason": "The auditor names the Spiko repository and commit. The scope statement supplies no release decision, tests, shipped change or follow-up."
-  },
-  {
-    "id": "hold-trex-scope",
-    "title": "T-REX v5 Audit",
-    "revision": "4e7775e",
-    "mode": "standard",
-    "url": "https://www.openzeppelin.com/news/trex-v5-audit",
-    "documents": [
-      {
-        "name": "trex-scope-scope.txt",
-        "text": "OpenZeppelin performed an audit of the T-REX-Network/T-REX repository at commit 4e7775e."
-      }
-    ],
-    "expected": "SGGSGG",
-    "reason": "The audit identifies the T-REX repository at the specified revision. It reports no checks, approval, changes or next step."
-  },
-  {
-    "id": "hold-gcc-822713-acats",
-    "title": "GCC acats on arm-unknown-linux-gnueabi",
-    "revision": "14.2.0-3",
-    "mode": "light",
-    "url": "https://gcc.gnu.org/pipermail/gcc-testresults/2024-August/822713.html",
-    "documents": [
-      {
-        "name": "gcc-822713-acats-subject.txt",
-        "text": "Results for 14.2.0 (Debian 14.2.0-3) testsuite on arm-unknown-linux-gnueabi"
+        "name": "kafka-372-subject.txt",
+        "text": "[RESULT] [VOTE] Release Kafka version 3.7.2"
       },
       {
-        "name": "gcc-822713-acats-summary.txt",
-        "text": "=== acats Summary ===\n# of expected passes\t\t2328\n# of unexpected failures\t0"
+        "name": "kafka-372-decision.txt",
+        "text": "This vote passes with 8 +1 votes (4 bindings) and no 0 or -1 votes."
+      },
+      {
+        "name": "kafka-372-announcement.txt",
+        "text": "I'll continue with the release process and the release announcement will follow in the next few days."
       }
     ],
-    "expected": "SSG",
-    "reason": "The named ARM suite reports 2,328 expected passes and zero unexpected failures. No decision is recorded."
+    "expected": "SGSGGS",
+    "reason": "The vote passed with four binding votes. The announcement is still to come. These excerpts report no tests, review scope or delivered change."
+  },
+  {
+    "id": "hold-spark-359",
+    "title": "[RESULT][VOTE] Release Spark 3.5.9",
+    "revision": "3.5.9",
+    "mode": "standard",
+    "url": "https://www.mail-archive.com/dev@spark.apache.org/msg36023.html",
+    "documents": [
+      {
+        "name": "spark-359-subject.txt",
+        "text": "[RESULT][VOTE] Release Spark 3.5.9"
+      },
+      {
+        "name": "spark-359-decision.txt",
+        "text": "This result vote passes as well and I'll begin uploading it."
+      }
+    ],
+    "expected": "SGSGGS",
+    "reason": "The release vote passed and uploading is the next step. The message gives no test outcome, review scope or shipped change."
+  },
+  {
+    "id": "hold-oak-scope",
+    "title": "Oak Network Smart Contracts Audit",
+    "revision": "479241c",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/oak-network-smart-contracts-audit",
+    "documents": [
+      {
+        "name": "oak-scope.txt",
+        "text": "OpenZeppelin performed an audit of the oak-network/contracts repository at commit 479241c."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The scope ties the Oak contracts repository to the audited commit. It supplies no test outcome, release decision, delivered change or next step."
+  },
+  {
+    "id": "hold-axis-scope",
+    "title": "Axis Coordinate V2 Contracts Audit",
+    "revision": "6db59ec",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/axis-coordinate-v2-contracts-audit",
+    "documents": [
+      {
+        "name": "axis-scope.txt",
+        "text": "OpenZeppelin performed an audit of the Axis-Coordinate/contracts repository at commit 6db59ec."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The auditor names the Axis Coordinate repository and commit. The sentence covers no tests, approval, delivery or remaining work."
+  },
+  {
+    "id": "hold-uma-scope",
+    "title": "UMA - OOReporter Audit",
+    "revision": "13dabea",
+    "mode": "standard",
+    "url": "https://www.openzeppelin.com/news/uma-ooreporter-audit",
+    "documents": [
+      {
+        "name": "uma-scope.txt",
+        "text": "OpenZeppelin conducted an audit of the UMAprotocol/managed-oracle repository covering the changes between base snapshot 5fffebb and target snapshot 13dabea."
+      }
+    ],
+    "expected": "SGGSGG",
+    "reason": "The review identifies the managed-oracle repository and both ends of the comparison. The target revision is in scope. The comparison alone establishes no tests, approval, delivery or next step."
   },
   {
     "id": "hold-gcc-823743-gm2",
@@ -263,6 +271,44 @@
     ],
     "expected": "GSG",
     "reason": "Only 108 expected passes appear in the isolated libatomic summary. The excerpt omits the build identifier and sign-off."
+  },
+  {
+    "id": "hold-ubuntu-curl-20240810",
+    "title": "Ubuntu Autopkgtest Results - curl/noble/amd64",
+    "revision": "8.5.0-2ubuntu10.3",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/c/curl/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-curl-20240810-package.txt",
+        "text": "curl [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-curl-20240810-result.txt",
+        "text": "8.5.0-2ubuntu10.3\tcurl/8.5.0-2ubuntu10.3\t\t2024-08-10 09:23:03 UTC\t0h 51m 49s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The curl run passed for the same version as its trigger. The result records no release approval."
+  },
+  {
+    "id": "hold-ubuntu-rsync-20240415",
+    "title": "Ubuntu Autopkgtest Results - rsync/noble/amd64",
+    "revision": "3.2.7-1ubuntu1",
+    "mode": "light",
+    "url": "https://autopkgtest.ubuntu.com/packages/r/rsync/noble/amd64",
+    "documents": [
+      {
+        "name": "ubuntu-rsync-20240415-package.txt",
+        "text": "rsync [noble/amd64]"
+      },
+      {
+        "name": "ubuntu-rsync-20240415-result.txt",
+        "text": "3.2.7-1ubuntu1\trsync/3.2.7-1ubuntu1\t\t2024-04-15 11:15:06 UTC\t0h 07m 54s\t-\t pass"
+      }
+    ],
+    "expected": "SSG",
+    "reason": "The rsync package run reports a pass at the stated revision. There is no sign-off."
   },
   {
     "id": "hold-ubuntu-pytest-20240226",
@@ -379,25 +425,6 @@
     "reason": "The Matplotlib test run triggered by fonttools failed for the recorded package version. No vote is reported."
   },
   {
-    "id": "hold-ubuntu-python-pip-20240218",
-    "title": "Ubuntu Autopkgtest Results - python-pip/noble/amd64",
-    "revision": "24.0+dfsg-1",
-    "mode": "light",
-    "url": "https://autopkgtest.ubuntu.com/packages/p/python-pip/noble/amd64",
-    "documents": [
-      {
-        "name": "ubuntu-python-pip-20240218-package.txt",
-        "text": "python-pip [noble/amd64]"
-      },
-      {
-        "name": "ubuntu-python-pip-20240218-result.txt",
-        "text": "24.0+dfsg-1\tpython-pip/24.0+dfsg-1\t\t2024-02-18 12:37:42 UTC\t0h 33m 52s\t-\t pass"
-      }
-    ],
-    "expected": "SSG",
-    "reason": "The pip package and trigger match, and the recorded result is pass. The row gives no approval."
-  },
-  {
     "id": "hold-ubuntu-pandas-20240408",
     "title": "Ubuntu Autopkgtest Results - pandas/noble/amd64",
     "revision": "2.1.4+dfsg-7",
@@ -453,21 +480,6 @@
     ],
     "expected": "SGG",
     "reason": "The named Matplotlib version was withdrawn. The warning reports no tests or affirmative release decision."
-  },
-  {
-    "id": "hold-go-1247",
-    "title": "Go release history go1.24.7",
-    "revision": "go1.24.7",
-    "mode": "standard",
-    "url": "https://go.dev/doc/devel/release#go1.24.7",
-    "documents": [
-      {
-        "name": "go-1247-release.txt",
-        "text": "go1.24.7 (released 2025-09-03) includes fixes to the go command, and the net and os/exec packages."
-      }
-    ],
-    "expected": "SGGGSG",
-    "reason": "The dated release identifies command and library fixes. No completed tests, approval, audit boundaries or remaining work are stated."
   },
   {
     "id": "hold-go-172",
