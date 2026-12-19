@@ -22,7 +22,8 @@ const review = z.object({
   reason: nonempty,
 })
 
-function validate(splits) {
+export function validate(splits) {
+  const development = new Map()
   const ids = new Set()
   const evidence = new Map()
   for (const [split, cases] of Object.entries(splits)) {
@@ -43,6 +44,22 @@ function validate(splits) {
       const texts = documents.map(({ text }) =>
         text.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' '),
       )
+      // Do not let different slices of the same notice cross the split.
+      const fingerprints = [
+        'revision:' + row.revision.toLowerCase(),
+        'url:' + row.url,
+        ...texts.map((t) => 'text:' + t),
+      ]
+      for (const fingerprint of fingerprints) {
+        if (split === 'development') development.set(fingerprint, id)
+        else if (development.has(fingerprint))
+          throw Error(
+            'Overlapping development and holdout records: ' +
+              development.get(fingerprint) +
+              ' and ' +
+              id,
+          )
+      }
       const key = [...new Set(texts)].sort().join('\n')
       if (evidence.has(key)) throw Error(`Duplicate evidence: ${evidence.get(key)} and ${id}`)
       evidence.set(key, id)

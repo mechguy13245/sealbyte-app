@@ -76,7 +76,11 @@ export function createHandler(config, options) {
         : req.socket.remoteAddress
       const network = mac(config, 'limit', String(ip))
       if (accountActions.has(payload.action))
-        return reply(res, 200, await identity.action(ctx, payload, res, () => jobs.rate(network)))
+        return reply(
+          res,
+          200,
+          await identity.action(ctx, payload, res, () => jobs.rate(network, 'account')),
+        )
       const result = await jobs.request(payload.action, payload, actor, network)
       if (payload.action === 'list')
         Object.assign(result, { profile, workspace: scope, methods: config.auth?.enabled ?? [] })

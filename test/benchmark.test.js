@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { summarize } from '../scripts/benchmark.js'
+import { summarize, validate } from '../scripts/benchmark.js'
 
 test('benchmark counts mistakes by topic and exact matches by review', () => {
   const rows = [
@@ -44,4 +44,15 @@ test('benchmark distinguishes zero from undefined precision and recall', () => {
   assert.equal(perLabel.supported.recall, null)
   assert.equal(perLabel.conflict.precision, null)
   assert.equal(perLabel.conflict.recall, 0)
+})
+
+test('disallow excerpts reused across development and holdout even when other sources change', async () => {
+  const { default: rows } = await import('../evaluation/development.json', { with: { type: 'json' } })
+  const a = rows.find((row) => row.id === 'dev-arrow')
+  const b = rows.find((row) => row.id === 'dev-maka')
+  assert.throws(
+    () =>
+      validate({ development: [a], holdout: [{ ...b, documents: [...b.documents, ...a.documents] }] }),
+    /Overlapping/,
+  )
 })
