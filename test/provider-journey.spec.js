@@ -79,7 +79,11 @@ function localProvider(origin) {
   return { server, state }
 }
 
-const close = (server) => new Promise((resolve) => server.close(resolve))
+const close = (server) =>
+  new Promise((resolve) => {
+    server.close(resolve)
+    server.closeAllConnections()
+  })
 const test = base.extend({
   app: async ({ context }, use, info) => {
     const dir = info.outputPath('workspace')

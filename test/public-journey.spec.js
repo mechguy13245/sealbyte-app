@@ -13,6 +13,10 @@ const button = (scope, name) => scope.getByRole('button', { name, exact: true })
 const click = (scope, name) => button(scope, name).click()
 const field = (scope, name) => scope.getByLabel(name, { exact: true })
 
+// Bound each operation independently so a blocked click or download reports its
+// location rather than consuming the entire three-profile test deadline.
+test.use({ actionTimeout: 12000, navigationTimeout: 15000 })
+
 test('lead and peer resolve a missing release vote, verify both exports and revoke access', async ({
   browser,
   page,
@@ -84,9 +88,10 @@ test('lead and peer resolve a missing release vote, verify both exports and revo
     await expect(reader.getByText(feedback)).toHaveCount(0)
     await capture(reader, '05-report')
     for (const format of ['JSON', 'PDF']) {
-      const download = reader.waitForEvent('download')
-      await click(reader, 'Download ' + format)
-      const file = await download
+      const [file] = await Promise.all([
+        reader.waitForEvent('download', { timeout: 15000 }),
+        click(reader, 'Download ' + format),
+      ])
       const data = await readFile(await file.path())
       if (format === 'PDF') {
         expect(data.subarray(0, 5).toString()).toBe('%PDF-')
@@ -112,9 +117,13 @@ test('lead and peer resolve a missing release vote, verify both exports and revo
     await expect(button(peer, 'Download JSON')).toHaveCount(0)
     expect(faults).toEqual([])
   } finally {
-    await peer.close()
-    await reader.close()
-    await new Promise((resolve) => app.server.close(resolve))
+    await Promise.all([peer.close(), reader.close()])
+    // The lead profile is still open until Playwright tears down its fixture.
+    // Stop only this test's loopback server, including pending browser sockets.
+    await new Promise((resolve) => {
+      app.server.close(resolve)
+      app.server.closeAllConnections()
+    })
     await rm(dir, { recursive: true, force: true })
   }
 })
