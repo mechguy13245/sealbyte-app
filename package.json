@@ -12,7 +12,7 @@
     "start": "node --env-file-if-exists=.env scripts/serve.js",
     "dev": "npm run build && npm start",
     "test": "npm run weights && node --test --test-concurrency=1 test/*.test.js",
-    "test:browser": "playwright test test/workspace.spec.js --workers=1",
+    "test:browser": "playwright test \"test/.*\\.spec\\.js$\" --workers=1",
     "lint": "eslint .",
     "check": "npm run lint && npm run build && npm test && npm run evaluate",
     "audit": "node scripts/audit.js",
@@ -37,6 +37,7 @@
     "@opentelemetry/api": "1.9.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@vitejs/plugin-react": "6.3.1",

@@ -18,7 +18,7 @@ lib/review.js exports transition(record, action, payload, ctx) mutating the serv
 
 Start at / and keep routes via hash. web/main.jsx loads from index.html, stylesheet owned by UI. Deep link formats #review/ID, #invite/ID/TOKEN and #report/ID/TOKEN. The client uses only the following actions. All actions except list, shared, verify, remove return {record} plus optional {token}. Peer join must require explicit user action. Invite and share URLs must be copyable.
 
-- list → {records:[{id,title,revision,status,updatedAt,role}],model:string,generationAvailable:boolean}. Initialize session before other calls.
+- list → {records:[{id,title,revision,status,updatedAt,role}],model:string,generationAvailable:boolean}. Initialize session before other calls. Send {history:false} to skip loading records when only the session or model metadata is needed.
 - create {title,revision,mode,documents,allowExternal:boolean,previousId?:string} → queued record. previousId for a separate reassessment of a signed record, lead only.
 - run {id,version} → synchronously analyze a queued or failed record, or resume expired run. Auto-call after create. Show real pending state. Refresh using get {id}. Network timeout recovery must not silently resubmit a completed run.
 - decide {id,version,observationId,verdict,text?,reason?}. Edit needs replacement text, exclude needs reason.

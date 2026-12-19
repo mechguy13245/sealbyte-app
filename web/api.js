@@ -4,6 +4,8 @@ export async function call(action, payload = {}) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...payload, action }),
     cache: 'no-store',
+  }).catch(() => {
+    throw new Error('Connection interrupted. Check your network and review history before trying again.')
   })
   const data = await response.json().catch(() => null)
   if (!response.ok || !data)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, Check, Copy, LoaderCircle, LockKeyhole, X } from 'lucide-react'
 
 export const stages = {
@@ -90,12 +90,27 @@ export function Loading({ children = 'Loading workspace…' }) {
   )
 }
 
+export function dialogTrigger(show) {
+  return {
+    'aria-haspopup': 'dialog',
+    onClick(event) {
+      // WebKit can leave focus on the previous field when a button is clicked.
+      event.currentTarget.focus({ preventScroll: true })
+      show()
+    },
+  }
+}
+
 export function Modal({ title, close, children }) {
   const dialog = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current
+    const opener = document.activeElement
     node.showModal()
-    return () => node.close()
+    return () => {
+      node.close()
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog

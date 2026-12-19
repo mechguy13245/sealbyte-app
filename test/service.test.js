@@ -63,6 +63,10 @@ test('HTTP boundaries, browser continuity, real inference, encrypted files and d
   assert.equal(record.status, 'queued')
   assert.equal(record.ownerId, undefined)
   const { id, version } = record
+  const sessionOnly = await post('list', { history: false }, cookie)
+  assert.deepEqual((await sessionOnly.json()).records, [])
+  const history = await post('list', {}, cookie)
+  assert.equal((await history.json()).records[0].id, id)
   const other = (await post('list')).headers.get('set-cookie').split(';')[0]
   assert.equal((await post('get', { id }, other)).status, 404)
   const run = await post('run', { id, version }, cookie)

@@ -24,6 +24,7 @@ import {
   Modal,
   PrivateLink,
   Problem,
+  dialogTrigger,
   Signal,
   localDate,
   useTask,
@@ -60,7 +61,7 @@ function Snapshot({ record, open }) {
       <h2>Evidence snapshot</h2>
       <div>
         {record.documents.map((doc, i) => (
-          <button type="button" className="view-doc" key={i} onClick={() => open({ doc })}>
+          <button type="button" className="view-doc" key={i} {...dialogTrigger(() => open({ doc }))}>
             <FileText size={16} />
             <span>{doc.name}</span>
             <ChevronRight size={15} />
@@ -269,6 +270,15 @@ function Name({ name, role }) {
         key={name}
         defaultValue={name}
         readOnly={!!name}
+        onKeyDown={(event) => {
+          // Finishing a name must not implicitly freeze or sign the report.
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+          event.preventDefault()
+          const form = event.currentTarget.form
+          if (event.currentTarget.reportValidity()) {
+            form.querySelector('textarea, button[type="submit"]:enabled')?.focus()
+          }
+        }}
         placeholder="Full name"
         maxLength={100}
         required
@@ -515,8 +525,22 @@ export default function Review({ id, entry }) {
   const [source, setSource] = useState(null)
   const [remove, setRemove] = useState(false)
   const { task, busy, error, setError } = useTask()
+  async function request(action, payload = {}) {
+    try {
+      return await call(action, { id, ...payload })
+    } catch (e) {
+      if (e.status === 403 || e.status === 404) {
+        setRecord(null)
+        setSource(null)
+        setLink(null)
+        setActions({})
+        setRemove(false)
+      }
+      throw e
+    }
+  }
   const latest = async () => {
-    const { record: fresh } = await call('get', { id })
+    const { record: fresh } = await request('get')
     if (fresh.status !== record?.status) setActions({})
     setRecord(fresh)
     return fresh
@@ -530,10 +554,11 @@ export default function Review({ id, entry }) {
       if (!['running', 'queued', 'failed'].includes(current.status)) return
       if (current.status === 'running' && Date.parse(current.retryAt) > Date.now()) return
       try {
-        const { record: result } = await call('run', { id, version: current.version })
+        const { record: result } = await request('run', { version: current.version })
         setRecord(result)
       } catch (e) {
-        const result = await latest().catch(() => null)
+        if (e.status === 403 || e.status === 404) throw e
+        const result = await latest()
         if (!result?.analysis) throw e
       }
     })
@@ -544,7 +569,7 @@ export default function Review({ id, entry }) {
   }, [])
   function mutate(action, payload = {}) {
     return task(action, async () => {
-      const result = await call(action, { id, version: record.version, ...payload })
+      const result = await request(action, { version: record.version, ...payload })
       if (action === 'remove') {
         window.location.replace('#history')
         return true
@@ -564,6 +589,11 @@ export default function Review({ id, entry }) {
     return error ? (
       <div className="center-card stack">
         <Problem message={error} />
+        <p>
+          Use the browser profile that created or joined this review. Deleted or expired reviews cannot
+          be reopened.
+        </p>
+        <a href="#history">Review history</a>
         <Button variant="secondary" onClick={refresh}>
           Retry
         </Button>
@@ -672,10 +702,10 @@ export default function Review({ id, entry }) {
               variant="text danger-link"
               disabled={!!busy}
               icon={Trash2}
-              onClick={() => {
+              {...dialogTrigger(() => {
                 setError('')
                 setRemove(true)
-              }}
+              })}
             >
               Delete review
             </Button>

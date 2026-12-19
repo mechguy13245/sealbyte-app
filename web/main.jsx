@@ -13,7 +13,17 @@ import {
   UserRoundCheck,
 } from 'lucide-react'
 import { call } from './api.js'
-import { Badge, Brand, Button, Loading, Problem, SessionInfo, localDate, useTask } from './kit.jsx'
+import {
+  Badge,
+  Brand,
+  Button,
+  Loading,
+  Problem,
+  SessionInfo,
+  dialogTrigger,
+  localDate,
+  useTask,
+} from './kit.jsx'
 import Intake from './Intake.jsx'
 import Review from './Review.jsx'
 import { Report, Verify } from './Report.jsx'
@@ -38,7 +48,7 @@ function Header({ route }) {
             </a>
           ))}
         </nav>
-        <button className="session-info" onClick={() => setShowInfo(true)}>
+        <button className="session-info" {...dialogTrigger(() => setShowInfo(true))}>
           <LockKeyhole size={14} />
           Private session
         </button>
@@ -125,7 +135,10 @@ function Screen({ hash, openRecord, entry }) {
   const [loaded, setLoaded] = useState(entry ? {} : null)
   const load = () =>
     task('load', async () => {
-      const session = await call('list')
+      const session = await call('list', { history: route === 'history' })
+      if ((route === 'report' || route === 'invite') && (!id || !token)) {
+        throw Error('This address is incomplete. Open the original private link from the lead reviewer.')
+      }
       if (route === 'report') setLoaded({ session, edition: await call('shared', { id, token }) })
       else if (route === 'reassess') {
         const { record } = await call('get', { id })
@@ -179,19 +192,40 @@ function Screen({ hash, openRecord, entry }) {
   }
 }
 
-const currentHash = () => window.location.hash.slice(1) || 'new'
+// Print headers and copied addresses must never include a bearer link.
+// Keep the original route on this history entry so reload and Back revalidate it.
+function currentHash() {
+  const hash = window.location.hash.slice(1) || 'new'
+  const [route, id, token] = hash.split('/')
+  if (route !== 'report' && route !== 'invite') return hash
+  if (id && token) {
+    window.history.replaceState({ privateRoute: hash }, '', '#' + route)
+    return hash
+  }
+  const saved = window.history.state?.privateRoute
+  return saved?.startsWith(route + '/') ? saved : hash
+}
 function App() {
-  const [page, setPage] = useState({ hash: currentHash() })
+  const [page, setPage] = useState(() => ({ hash: currentHash() }))
   const target = useRef(null)
   useEffect(() => {
     const update = () => {
       const hash = currentHash()
       const entry = target.current
       target.current = null
-      setPage({ hash, entry: hash === 'review/' + entry?.record.id ? entry : null })
+      setPage((previous) =>
+        previous.hash === hash
+          ? previous
+          : { hash, entry: hash === 'review/' + entry?.record.id ? entry : null },
+      )
     }
     window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
+    // Two different private links can share the same sanitized URL.
+    window.addEventListener('popstate', update)
+    return () => {
+      window.removeEventListener('hashchange', update)
+      window.removeEventListener('popstate', update)
+    }
   }, [])
   function openRecord(record, autoRun) {
     target.current = { record, autoRun }

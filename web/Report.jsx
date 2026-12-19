@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { BadgeCheck, Download, FileCheck2, Printer, ShieldCheck, Upload } from 'lucide-react'
 import { call } from './api.js'
-import { Button, Problem, localDate, useTask } from './kit.jsx'
+import { Button, Problem, dialogTrigger, localDate, useTask } from './kit.jsx'
 
 export function Kind({ value }) {
   return (
@@ -15,7 +15,7 @@ export function Excerpt({ name, quote, onOpen }) {
   return (
     <blockquote>
       {onOpen ? (
-        <button type="button" onClick={onOpen} title="View source in context">
+        <button type="button" {...dialogTrigger(onOpen)} title="View source in context">
           {name}
         </button>
       ) : (
@@ -52,21 +52,6 @@ function Result({ valid }) {
 export function Report({ report, signed, verified = false }) {
   const { task, busy, error } = useTask()
   const [valid, setValid] = useState(verified || null)
-  useEffect(() => {
-    // Browser-generated print headers can include the address, including access tokens.
-    const url = window.location.href
-    if (!window.location.hash.startsWith('#report/')) return
-    const hide = () => window.history.replaceState(window.history.state, '', window.location.pathname)
-    const restore = () => {
-      if (!window.location.hash) window.history.replaceState(window.history.state, '', url)
-    }
-    window.addEventListener('beforeprint', hide)
-    window.addEventListener('afterprint', restore)
-    return () => {
-      window.removeEventListener('beforeprint', hide)
-      window.removeEventListener('afterprint', restore)
-    }
-  }, [])
   function verify() {
     task('verify', async () => {
       setValid(null)

@@ -14,7 +14,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { call } from './api.js'
-import { Button, Modal, Problem, Signal, useTask } from './kit.jsx'
+import { Button, Modal, Problem, Signal, dialogTrigger, useTask } from './kit.jsx'
 
 const limits = { count: 8, length: 32000 }
 const formats = ['.txt', '.md', '.csv', '.json']
@@ -134,7 +134,10 @@ export default function Intake({ session, previous, onCreated }) {
   const { task, busy, error, setError } = useTask()
   const length = docs.reduce((sum, d) => sum + d.text.length, 0) + text.length
   const count = docs.length + (text.trim() ? 1 : 0)
-  const note = { name: name.trim() || 'Notes ' + (docs.length + 1), text }
+  const used = new Set(docs.map((doc) => doc.name.trim().toLowerCase()))
+  let number = 1
+  while (used.has('notes ' + number)) number++
+  const note = { name: name.trim() || 'Notes ' + number, text }
   const next = text.trim() ? [...docs, note] : docs
 
   function validate(documents) {
@@ -215,7 +218,7 @@ export default function Intake({ session, previous, onCreated }) {
               : 'Turn release evidence into cited observations and follow-up questions.'}
           </p>
         </div>
-        <Button variant="text" icon={CircleHelp} onClick={() => setModal('help')}>
+        <Button variant="text" icon={CircleHelp} {...dialogTrigger(() => setModal('help'))}>
           How it works
         </Button>
       </div>
@@ -227,7 +230,7 @@ export default function Intake({ session, previous, onCreated }) {
           </a>
         </div>
       )}
-      <form onSubmit={submit} className="layout intake" aria-busy={!!busy}>
+      <form onSubmit={submit} onInput={() => setError('')} className="layout intake" aria-busy={!!busy}>
         <div className="panel source-panel">
           <div className="pane">
             <h2>Release details</h2>
@@ -263,14 +266,15 @@ export default function Intake({ session, previous, onCreated }) {
             </div>
             <p>Use change records, test summaries, approvals or prior audit notes.</p>
             {docs.map((doc, i) => (
-              <div className="doc" key={doc.name}>
+              <div className="doc" key={i}>
                 <button
                   type="button"
                   className="doc-open"
-                  onClick={() => {
+                  disabled={!!busy}
+                  {...dialogTrigger(() => {
                     setEditing(doc)
                     setModal(i)
-                  }}
+                  })}
                 >
                   <FileText size={17} />
                   <span>{doc.name}</span>
@@ -280,6 +284,7 @@ export default function Intake({ session, previous, onCreated }) {
                   type="button"
                   className="icon-btn"
                   aria-label={'Remove ' + doc.name}
+                  disabled={!!busy}
                   onClick={() => {
                     setError('')
                     setDocs(docs.filter((_, j) => j !== i))
@@ -328,6 +333,11 @@ export default function Intake({ session, previous, onCreated }) {
                       placeholder={note.name}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                        e.preventDefault()
+                        if (!busy) addNote()
+                      }}
                     />
                     <Button variant="text" onClick={addNote} icon={Plus} disabled={!!busy}>
                       Add note
@@ -421,6 +431,7 @@ export default function Intake({ session, previous, onCreated }) {
           docs={next}
           close={() => setModal(null)}
           save={(value) => {
+            setError('')
             setDocs(docs.map((d, i) => (i === modal ? value : d)))
             setModal(null)
           }}
@@ -446,7 +457,10 @@ function Editor({ source, index, docs, close, save, validate }) {
           save(value)
         }}
       >
-        {edit(draft, setDraft)}
+        {edit(draft, (value) => {
+          setProblem('')
+          setDraft(value)
+        })}
         <Problem message={problem} />
         <Button type="submit" icon={Check}>
           Save source

@@ -66,4 +66,15 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-The first command lints, builds, runs unit and service tests, and evaluates ten labelled synthetic narratives against the pinned model. Browser tests use isolated temporary storage and separate Chromium sessions. They exercise real inference, edits, peer return and sign-off, downloads, PDF rendering, tampering, revocation, reassessment, deletion and mobile layout. Screenshots stay in the ignored test-results directory. No customer data is included.
+The first command lints, builds, runs unit and service tests, and evaluates ten labelled synthetic narratives against the pinned model. Browser tests use isolated temporary storage and separate sessions for the lead, peer and reader. They exercise real inference, interrupted requests, keyboard and touch interactions, peer return and sign-off, downloads, tampering, revocation, reassessment and deletion. Chromium also tests PDF export. Screenshots stay in the ignored test-results directory. No customer data is included.
+
+For a cross-browser release check, install Firefox and WebKit alongside Chromium and run all three engines.
+
+```sh
+npx playwright install firefox webkit
+npm run test:browser -- --browser=all
+```
+
+The suite uses axe-core on ten workflow screens and checks for clipping with long identifiers at widths from 320 to 1440 pixels. These checks do not replace screen-reader testing or tests on physical devices. Expiry tests move only the deadline in the temporary record. The network test drops a request before inference, then drops the response after inference to check recovery without duplicate work.
+
+After the GitHub push, match the production Git revision in `/api/work` to the GitHub commit. Use synthetic documents and two browser profiles to verify approval, sharing, revocation and deletion on the deployed UI. Copy the original invite or report using the lead's **Copy link** button. Opening the link removes the secret from the address bar to keep it out of print headers. Reload and browser history use the private link stored in that tab's history entry.
