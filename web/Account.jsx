@@ -7,13 +7,27 @@ import { Button, localDate, Problem, SessionInfo, useTask } from './kit.jsx'
 export function callback() {
   const method = { '/auth/callback': 'google', '/auth/confirm': 'email' }[location.pathname]
   if (!method) return null
-  const code = new URLSearchParams(location.search).get('code')
+  const query = new URLSearchParams(location.search)
+  const fragment = new URLSearchParams(location.hash.slice(1))
+  const code = query.get('code')
+  const error = query.get('error') || fragment.get('error')
   window.history.replaceState(null, '', '/')
+  // Never render provider-supplied text or submit an error as a code.
+  if (error || !code) {
+    if (method === 'email')
+      return { problem: 'This email link is invalid or expired. Request a new link in this browser.' }
+    return {
+      problem:
+        error === 'access_denied'
+          ? 'Google sign-in was cancelled. You can try again or stay in your private session.'
+          : 'Google sign-in could not finish. Start sign-in again in this browser.',
+    }
+  }
   return { method, code }
 }
 
 export default function Account({ session, close, currentDraft, sync, hasUnsavedWork }) {
-  const { busy, error, task } = useTask()
+  const { busy, error, task, setError } = useTask()
   const [mode, setMode] = useState('')
   const [email, setEmail] = useState('')
   const [key, setKey] = useState('')
@@ -139,9 +153,20 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
             </div>
           </>
         ) : mode === 'sent' ? (
-          <p role="status">
-            Check your inbox. Open the newest sign-in link in this browser within 15 minutes.
-          </p>
+          <>
+            <p role="status">
+              Check your inbox at <strong>{email.trim()}</strong>. Open the newest sign-in link in this
+              browser within 15 minutes.
+            </p>
+            <div className="account-actions">
+              <Button variant="secondary" onClick={() => setMode('email')}>
+                Change email address
+              </Button>
+              <Button variant="text" onClick={close}>
+                Done
+              </Button>
+            </div>
+          </>
         ) : mode === 'key' || mode === 'email' ? (
           <form
             className="stack"
@@ -166,6 +191,7 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
                 Email address
                 <input
                   type="email"
+                  maxLength={254}
                   autoComplete="email"
                   required
                   value={email}
@@ -180,38 +206,29 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
               <Button type="submit" loading={busy === 'restore'}>
                 {mode === 'key' ? 'Open workspace' : 'Email me a link'}
               </Button>
-              <Button variant="text" onClick={() => setMode('')}>
+              <Button
+                variant="text"
+                disabled={!!busy}
+                onClick={() => {
+                  setError('')
+                  setMode('')
+                }}
+              >
                 Back
               </Button>
             </div>
           </form>
         ) : (
           <>
-            <strong>Return from another device</strong>
-            <p>
-              Save your current reviews with a recovery key. Your new review draft will autosave to
-              encrypted storage for 30 days. External AI sharing always needs fresh permission.
-            </p>
-            <div className="account-actions">
-              <Button
-                icon={KeyRound}
-                disabled={!session || !!busy}
-                loading={busy === 'make'}
-                onClick={() => task('make', createKey)}
-              >
-                Save workspace
-              </Button>
-              <Button variant="text" disabled={!!busy} onClick={() => setMode('key')}>
-                Use a recovery key
-              </Button>
-            </div>
             {!!methods.length && (
               <>
-                <p>Or sign in to a separate account. These private reviews stay in this browser.</p>
+                <p>
+                  Sign in to sync your account across devices. Your private reviews stay in this browser.
+                </p>
                 <div className="account-actions">
                   {methods.includes('google') && (
                     <Button
-                      variant="secondary"
+                      loading={busy === 'google'}
                       disabled={!!busy}
                       onClick={() =>
                         task('google', async () => {
@@ -233,6 +250,24 @@ export default function Account({ session, close, currentDraft, sync, hasUnsaved
                 </div>
               </>
             )}
+            <strong>Return from another device</strong>
+            <p>
+              Save your current reviews with a recovery key. Your new review draft will autosave to
+              encrypted storage for 30 days. External AI sharing always needs fresh permission.
+            </p>
+            <div className="account-actions">
+              <Button
+                icon={KeyRound}
+                disabled={!session || !!busy}
+                loading={busy === 'make'}
+                onClick={() => task('make', createKey)}
+              >
+                Save workspace
+              </Button>
+              <Button variant="text" disabled={!!busy} onClick={() => setMode('key')}>
+                Use a recovery key
+              </Button>
+            </div>
           </>
         )}
       </div>

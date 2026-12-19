@@ -324,6 +324,7 @@ test('expired PKCE challenges and unconfirmed identities never grant a session',
   await post('authFinish', finish, 403)
   await post('authFinish', finish, 403)
   assert.equal(provider.exchanges.length, 1)
+  assert.deepEqual(provider.signOuts, [{ scope: 'local' }])
   assert.equal(cookies.sealbyte_account, undefined)
   assert.equal((await post('list')).profile, null)
 })
@@ -373,4 +374,22 @@ test('restoring a near-expiry key uses its actual deadline and promotion include
   assert.equal((await other.post('list')).profile.expiresAt, expiresAt)
   assert.equal((await guest.post('list')).profile.expiresAt, expiresAt)
   assert.deepEqual((await other.post('getDraft')).draft, draft)
+})
+
+test('no account is persisted if the provider cannot close its temporary session', async (t) => {
+  const provider = fakeProvider()
+  const { browser } = await setup(t, (...args) => {
+    const client = provider.providerFactory(...args)
+    client.client.signOut = async ({ scope }) => {
+      assert.equal(scope, 'local')
+      return { error: new Error('Provider unavailable') }
+    }
+    return client
+  })
+  const { post, cookies } = browser()
+  await post('list')
+  await post('authStart', { method: 'google' })
+  await post('authFinish', { method: 'google', code: randomUUID() }, 503)
+  assert.equal(cookies.sealbyte_account, undefined)
+  assert.equal((await post('list')).profile, null)
 })

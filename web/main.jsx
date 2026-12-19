@@ -52,7 +52,7 @@ function Header({ route, session, drafts, sync }) {
         </nav>
         <button className="session-info" {...dialogTrigger(() => setShowInfo(true))}>
           <LockKeyhole size={14} />
-          {session?.profile ? 'My workspace' : 'Private session'}
+          {session?.profile ? 'My workspace' : session?.methods?.length ? 'Sign in' : 'Private session'}
         </button>
         {showInfo && (
           <Account
@@ -207,6 +207,7 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
       if (auth.current) {
         const data = auth.current
         auth.current = null
+        if (data.problem) throw Error(data.problem)
         await call('authFinish', data)
         window.location.replace('/#history')
         window.location.reload()
