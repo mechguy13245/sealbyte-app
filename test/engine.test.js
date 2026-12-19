@@ -108,6 +108,63 @@ test('distinguishes failures in a different test suite, pending release decision
   assert.equal(two.byId.validation.kind, 'supported')
   assert.equal(two.byId.approval.kind, 'gap')
 })
+test('revision and run identifiers never become counts of passed checks', async () => {
+  const cases = [
+    [
+      'RC-69',
+      'Integration suite IT-40 for RC-69 passed 38 checks on 2026-04-15 with zero failures and zero skips.',
+    ],
+    ['v2.3', 'Integration test run 77 passed 38 checks for v2.3.'],
+  ]
+  for (const [revision, text] of cases) {
+    const { byId } = await review([text], { revision, mode: 'light' })
+    assert.equal(byId.validation.kind, 'supported')
+    assert.match(byId.validation.draft, /\b38 checks\b/i)
+    assert.doesNotMatch(byId.validation.draft, /\b(?:69|77) passed\b/i)
+  }
+})
+test('a passing run retains the number of skipped checks in its draft', async () => {
+  const { byId } = await review(
+    ['In run QA-837 on 2026-05-12, 196 regression tests passed for v4.17 and 4 were skipped.'],
+    { revision: 'v4.17', mode: 'light' },
+  )
+  assert.equal(byId.validation.kind, 'supported')
+  assert.match(byId.validation.draft, /\b4 (?:(?:tests|checks) )?(?:were )?skipped\b/i)
+})
+test('combined records retain both the disputed run and the disputed release decision', async () => {
+  const records = [
+    'The first export says integration run 77 passed for v4.16.0 and the chair approved release v4.16.0 in decision 91.',
+    'The second export says integration run 77 failed for v4.16.0 and the chair rejected release v4.16.0 in decision 91.',
+  ]
+  const { byId } = await review(records, { revision: 'v4.16.0', mode: 'light' })
+  for (const observation of [byId.validation, byId.approval]) {
+    assert.equal(observation.kind, 'conflict', observation.id)
+    assert.deepEqual(observation.citations.map((c) => c.source).sort(), [0, 1])
+  }
+})
+test('other successes and zero passes do not establish a successful validation run', async () => {
+  for (const text of [
+    'Meeting 77 passed a motion to approve release v2.3.',
+    'Integration run 77 was skipped for v2.3 and the chair passed a motion to approve release v2.3.',
+    'The board passed motion 51 to schedule an integration run for v2.3.',
+    'Performance run 77 was cancelled for v2.3 after a successful handover.',
+    'The server system runs successfully for v2.3.',
+    'In integration run 77 for v2.3, 0 integration tests passed.',
+  ]) {
+    const { byId } = await review([text], { mode: 'light' })
+    assert.equal(byId.validation.kind, 'gap', text)
+  }
+})
+test('a failure in a different run of the same suite needs follow-up without a conflict', async () => {
+  for (const [success, failure] of [
+    ['Integration test run 77 passed for v2.3.', 'Integration test run 78 failed for v2.3.'],
+    ['Integration run QA-78 passed for v2.3.', 'Integration run QA-77 failed for v2.3.'],
+  ]) {
+    const { byId } = await review([success, failure], { mode: 'light' })
+    assert.equal(byId.validation.kind, 'gap')
+    assert.deepEqual(byId.validation.citations, [{ source: 1, quote: failure }])
+  }
+})
 test('planned tests, denials and unsigned releases remain unresolved', async () => {
   const result = await review([
     'Tests are expected to pass. Release v2.3 was never approved. Signed artifact v2.3.',
