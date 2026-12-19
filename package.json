@@ -14,9 +14,11 @@
     "test": "npm run weights && node --test --test-concurrency=1 test/*.test.js",
     "test:browser": "playwright test \"test/.*\\.spec\\.js$\" --workers=1",
     "lint": "eslint .",
-    "check": "npm run lint && npm run build && npm test && npm run evaluate",
+    "check": "npm run lint && npm run build && npm test && npm run test:legacy && npm run evaluate",
     "audit": "node scripts/audit.js",
-    "evaluate": "node scripts/evaluate.js"
+    "evaluate": "node scripts/benchmark.js",
+    "evaluate:full": "node scripts/benchmark.js --holdout",
+    "test:legacy": "node scripts/evaluate.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",

@@ -13,7 +13,7 @@ The original engine brief calls for bounded jobs, machine-collected evidence, cr
 5. **Require human decisions.** A named lead accepts, corrects or excludes each AI observation and freezes a draft. A second reviewer on a separate identity checks that exact revision with its citations, may return it, and signs only after all decisions are resolved. Bind the signature to the final report. Subsequent reviews of changes must reference the prior release without carrying forward approvals.
 6. **Make the model output the workspace.** Start with real evidence entry. Show progress, citations, review actions, recovery states, independent review and verification. Provide a private read-only share for an approved edition. Never generate fake clients, trust scores or example reports for a new user.
 7. **Measure and test.** Use real inference against a nonconfidential evaluation corpus. Test missing evidence, invalid output, privacy, retries, change review, two browser identities, stale approval, signature verification and altered downloads. Verify production routing, desktop and narrow mobile layouts, keyboard flow and accessible controls. Keep any automated evaluation claims limited to the tested task.
-8. **Publish through GitHub.** Replace the public repository's main history with a lease against its observed head. Vercel receives the code only via the native Git integration. Match the deployment revision to GitHub, run a live test with synthetic release records, and verify cleanup.
+8. **Publish through GitHub.** Keep an incremental, tested commit history on main. Vercel receives the code only via the native Git integration. Match the deployment revision to GitHub, run a live test with synthetic release records, and verify cleanup.
 
 ## Operating boundary
 

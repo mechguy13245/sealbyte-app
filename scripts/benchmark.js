@@ -1,5 +1,5 @@
 // Run from the project root after installing the pinned weights.
-// node scripts/benchmark.js [--holdout]
+// node scripts/benchmark.js [--holdout | --replication]
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +23,7 @@ const review = z.object({
 })
 
 export function validate(splits) {
-  const development = new Map()
+  const sources = new Map()
   const ids = new Set()
   const evidence = new Map()
   for (const [split, cases] of Object.entries(splits)) {
@@ -51,21 +51,22 @@ export function validate(splits) {
         ...texts.map((t) => 'text:' + t),
       ]
       for (const fingerprint of fingerprints) {
-        if (split === 'development') development.set(fingerprint, id)
-        else if (development.has(fingerprint))
-          throw Error(
-            'Overlapping development and holdout records: ' +
-              development.get(fingerprint) +
-              ' and ' +
-              id,
-          )
+        const prior = sources.get(fingerprint)
+        if (prior && prior.split !== split)
+          throw Error('Overlapping records across splits: ' + prior.id + ' and ' + id)
+        sources.set(fingerprint, { split, id })
       }
       const key = [...new Set(texts)].sort().join('\n')
       if (evidence.has(key)) throw Error(`Duplicate evidence: ${evidence.get(key)} and ${id}`)
       evidence.set(key, id)
     }
   }
-  if (splits.holdout && (ids.size < 100 || splits.holdout.length < 30))
+  if (splits.replication && (!splits.holdout || splits.replication.length < 30))
+    throw Error('Replication requires 30 fresh cases and a previous holdout.')
+  if (
+    splits.holdout &&
+    (splits.development.length + splits.holdout.length < 100 || splits.holdout.length < 30)
+  )
     throw Error('A full benchmark requires at least 100 unique cases including at least 30 withheld.')
 }
 
@@ -149,8 +150,9 @@ export function summarize(results) {
   }
 }
 
-export async function benchmark(development, holdout) {
+export async function benchmark(development, holdout, replication) {
   const splits = holdout === undefined ? { development } : { development, holdout }
+  if (replication) splits.replication = replication
   validate(splits)
   const report = {
     model: MODEL,
@@ -175,10 +177,11 @@ export async function benchmark(development, holdout) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
-  if (args.length && (args.length !== 1 || args[0] !== '--holdout'))
-    throw Error('Usage: node scripts/benchmark.js [--holdout]')
+  if (args.length && (args.length !== 1 || !['--holdout', '--replication'].includes(args[0])))
+    throw Error('Usage: node scripts/benchmark.js [--holdout | --replication]')
   const load = async (name) => JSON.parse(await readFile(`evaluation/${name}.json`, 'utf8'))
   const development = await load('development')
   const holdout = args.length ? await load('holdout') : undefined
-  console.log(JSON.stringify(await benchmark(development, holdout)))
+  const replication = args[0] === '--replication' ? await load('replication') : undefined
+  console.log(JSON.stringify(await benchmark(development, holdout, replication)))
 }

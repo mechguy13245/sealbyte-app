@@ -19,17 +19,17 @@ Open `http://127.0.0.1:3000`. The development server binds to loopback and serve
 
 ### Workflow
 
-1. Start a review with up to eight distinct TXT, Markdown, JSON or CSV documents. Pasted notes count toward the combined 32,000-character limit. Keep secrets, personal data, code and credentials out of uploads. Input filtering is incomplete.
+1. Paste evidence first. Check suggested release details against the named line and edit them as needed. Document types organize the draft only. Start a review with up to eight distinct TXT, Markdown, JSON or CSV documents. Pasted notes count toward the combined 32,000-character limit. Keep secrets, personal data, code and credentials out of uploads. Input filtering is incomplete.
 2. Choose Light for release identity, validation and sign-off. Standard adds review scope, changes and open work. Follow citations to the original text. Check the full original if the model skipped any material.
-3. Decide every observation. At least one must remain. Enter a lead name and send the one-use link privately to a peer in a different browser profile. It expires within 24 hours.
+3. Review the most important findings first. Open an explanation or copy the request for missing evidence. Adding a source rechecks all topics together. Choose **Mark as resolved** only when the finding has supporting citations. The resolution note becomes the approved wording. Decide every observation. At least one must remain. Enter a lead name and send the one-use link privately to a peer in a different browser profile. It expires within 24 hours.
 4. The peer can request changes or sign the frozen edition. Once joined, that peer remains bound to the review. Both reviewers should independently confirm identity outside the app. The server signs the report with its issuer key. The names are self-reported.
-5. Download the JSON, print a PDF or issue a read-only link valid for up to 72 hours. Verify the JSON using **Verify report** or the offline instructions. Revocation cannot recall downloaded copies. Reassessment starts with a new revision and fresh evidence and decisions.
+5. Download the signed JSON, export a local PDF or issue a read-only link valid for up to 72 hours. Verify the JSON using **Verify report** or the offline instructions. Revocation cannot recall downloaded copies. Reassessment starts with a new revision and fresh evidence and decisions.
 
-Unsubmitted notes, attached text and release details stay in memory when you switch pages inside the same tab. Returning to the form clears external sharing consent. Reloading or closing the tab discards unfinished intake. If a save response is lost, retry the unchanged form in the same tab or check **Review history**. A new submission with different evidence starts a separate review.
+**Private session** keeps unfinished intake in the current tab. Reloading drops those notes. Switch to **Save workspace** to keep reviews and sync one encrypted new-review draft. Copy the recovery key to a password manager. It grants full workspace access for 30 days. Replacing it invalidates the previous key and sessions on other devices. Signing out ends only this session. Reassessment drafts stay in the tab. Neither draft mode saves permission to share excerpts. Check **Review history** if you lose a submission response.
 
 The lead and peer can see the latest change request and up to 20 earlier requests. When you reopen a saved edit, **Restore AI draft** explicitly replaces your wording. The signed report omits private feedback and excluded items.
 
-Browser access uses a signed HttpOnly session cookie. Clearing it can permanently remove access. No email recovery or company login is available. The service limits a browser to 30 active reviews and applies a shared hourly limit of 50 creation and inference requests per network address. These limits are suitable for small trials. Use an authenticated entry point, organizational roles, monitored quotas, independent identity verification and a managed key lifecycle before client intake.
+An HttpOnly cookie identifies the current session. Losing a private cookie without a recovery key can end access. A saved workspace has a separate account session. Optional Google and email access is described in [account setup](docs/accounts.md). The limit is 30 active reviews per workspace. Each network can make 50 creation, run or recheck requests per UTC hour. Starting sign-in, finishing sign-in, creating a key and restoring a key have a separate shared allowance of 12 attempts per network each hour. Verify reviewer identity and processing terms before handling client evidence.
 
 ### Offline CLI
 
@@ -58,14 +58,18 @@ Configure production secrets in the hosting environment. Never commit values or 
 | INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest |
 | MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5` |
 | SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests |
+| SEALBYTE_AUTH_URL and SEALBYTE_AUTH_PUBLISHABLE_KEY | Server-side Supabase project URL and publishable key. See [account setup](docs/accounts.md) |
+| SEALBYTE_AUTH_METHODS | Comma-separated verified providers, either or both of `google` and `email`. Empty disables provider sign-in |
 | MASTRA_DAILY_LIMIT | Maximum paid request attempts per UTC day across all instances. Defaults to 100 |
 | AI_MODEL and AI_GATEWAY_API_KEY | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured |
 
 Keep recovery copies of keys in an access-controlled secret manager. Changing APP_KEY makes existing records unreadable. Archive trusted public keys before rotating the signing key.
 
-### Hosted excerpt selection
+### Optional AI review
 
-Apply [the database migration](db/001_gateway_usage.sql) once with a project administrator account. Assign a new random login password to the dedicated `sealbyte_app` role through an authorized database client. Use that role in the runtime pooler URL, with the Supabase project reference after the username and port 6543. Keep the schema private. Never deploy the administrator URL. Install the [Supabase CA](https://supabase.com/docs/guides/platform/ssl-enforcement) as a multiline environment value. TLS certificate and host verification stay enabled.
+**External excerpt selection** can choose a quote from competing candidates. **AI evidence review** additionally authorizes comparing up to 18 passages of at most 350 characters each across sources with the preliminary topic results. A short document may fit in an excerpt. Both require explicit consent. Review and critique use a single bounded Mastra request. Server checks restrict the model to offered passages, validate quoted phrases, and preserve adverse outcomes. A model may flag a missing link to a revision. Check the original sources before accepting or editing. An invalid individual suggestion leaves the local finding in place. Gateway or malformed response failures stop the run. A failed recheck preserves the earlier draft.
+
+Follow [the database instructions](db/README.md) for the migration ledger and read-only isolation check. On a new installation apply [the database migration](db/001_gateway_usage.sql) once with a project administrator account. Assign a new random login password to the dedicated `sealbyte_app` role through an authorized database client. Use that role in the runtime pooler URL, with the Supabase project reference after the username and port 6543. Keep the schema private. Never deploy the administrator URL. Install the [Supabase CA](https://supabase.com/docs/guides/platform/ssl-enforcement) as a multiline environment value. TLS certificate and host verification stay enabled.
 
 Supply a project key for [Mastra chat completions](https://mastra.ai/docs/mastra-platform/gateway/api/chat-completions). SealByte checks the returned project header and validates each structured selection against its offered quotes. The platform management token is unnecessary. A partial configuration disables the editor. Each review requires explicit consent to its model and gateway. Changing the project, model or gateway blocks retries of previously authorized reviews.
 
@@ -73,7 +77,7 @@ The private Supabase table stores a UTC date, attempts, completed JSON responses
 
 ### Recovery
 
-The interactive path works without an external job service or model API. If Inngest is enabled, the event contains a random review identifier. After three minutes it checks for a queued or abandoned built-in run. It checks a busy lease once more two minutes later. Recovery skips completed, failed and external-editor runs. Scheduler delivery is best effort. The external editor receives only supported topics with two or three competing passages. When every topic has at most one eligible passage, no request is sent. It cannot rewrite a verdict, drop a conflict or sign a report. Candidate excerpts leave the service only when authorized. A provider failure stops that run.
+The interactive path works without an external job service or model API. If Inngest is enabled, the event contains a random review identifier. After three minutes it checks for a queued or abandoned built-in run. It checks a busy lease once more two minutes later. Recovery skips completed, failed and external-editor runs. Scheduler delivery is best effort.
 
 ## Verification
 
@@ -83,7 +87,7 @@ npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-The first command lints, builds, runs unit and service tests, and evaluates ten labelled synthetic narratives against the pinned model. Browser tests use isolated temporary storage and separate sessions for the lead, peer and reader. They exercise real inference, interrupted requests, keyboard and touch interactions, peer return and sign-off, downloads, tampering, revocation, reassessment and deletion. Chromium also tests PDF export. Screenshots stay in the ignored test-results directory. No customer data is included.
+The first command lints, builds, runs unit and service tests, and evaluates the real public development corpus against the pinned model. Browser tests use isolated temporary storage and separate sessions for the lead, peer and reader. They exercise real inference, interrupted requests, keyboard and touch interactions, peer return and sign-off, downloads, tampering, revocation, reassessment and deletion. All three engines test direct PDF export. Screenshots stay in the ignored test-results directory. No customer data is included.
 
 For a cross-browser release check, install Firefox and WebKit alongside Chromium and run all three engines.
 
@@ -94,4 +98,4 @@ npm run test:browser -- --browser=all
 
 The suite uses axe-core on ten workflow screens and checks for clipping with long identifiers at widths from 320 to 1440 pixels. These checks do not replace screen-reader testing or tests on physical devices. Expiry tests move only the deadline in the temporary record. The network test drops a request before inference, then drops the response after inference to check recovery without duplicate work.
 
-After the GitHub push, match the production Git revision in `/api/work` to the GitHub commit. Use synthetic documents and two browser profiles to verify approval, sharing, revocation and deletion on the deployed UI. Copy the original invite or report using the lead's **Copy link** button. Opening the link removes the secret from the address bar to keep it out of print headers. Reload and browser history use the private link stored in that tab's history entry.
+After the GitHub push, match the production Git revision in `/api/work` to the GitHub commit. Use authorized public excerpts for live review and deletion checks. Test the complete two-reviewer signing flow in isolated storage. Never issue a real signature on behalf of a public project. Copy the original invite or report using the lead's **Copy link** button. Opening the link removes the secret from the address bar to keep it out of print headers. Reload and browser history use the private link stored in that tab's history entry.

@@ -4,13 +4,30 @@ Run the following commands from the project root with Node 22 and the locked dep
 
 ```sh
 npm run weights
-node scripts/evaluate.js
-node --test test/engine.test.js
+npm run evaluate
+npm run evaluate:full
 ```
 
-The evaluation uses the pinned local MiniLM model. The ten synthetic release narratives in `scripts/evaluate.js` cover 39 hand-labelled topic decisions. The script exits with a failure if a label differs, a required citation is missing, or a quotation is absent from the cited document. It separately counts unexpected support because approving an unsupported statement warrants scrutiny. The first run includes model initialization. The median covers the remaining nine runs in that process.
+The default benchmark uses [65 real development cases](../evaluation/development.md). The full run includes [36 additional release records](../evaluation/holdout.md). The evidence and labels are kept separate from model inputs. The runner rejects duplicate cases, shared revisions, source URLs and excerpts across splits. Citation checks require a literal match in the indicated source. An exact quote can still be misinterpreted.
 
-The initial local run of MiniLM-L6-v2 at revision `751bff3` matched 39 of 39 labels with 31 of 31 exact quotations. These examples serve as regression checks. They do not estimate accuracy on a customer population, independently establish that the documents are true, or measure software security. The test suite separately checks consent and the external editor's response contract with controlled responses. The evaluation script does not call an external provider.
+## First independent run
+
+[The original measurement](../evaluation/first-run.json) was preserved at the first release of the filtered corpus on 19 December 2026. Seven overlapping records were replaced before any scoring. Input labels were prepared independently of the implementation. They are judgments on the excerpts, without independent confirmation from the publishers. These cases do not measure release safety, real customer performance or legal audit readiness.
+
+| Group              | Correct topic decisions | Fully matched reviews | Unsupported claims of support | Exact citations |
+| ------------------ | ----------------------- | --------------------- | ----------------------------- | --------------- |
+| Development        | 333 / 333               | 65 / 65               | 0                             | 136             |
+| Initially withheld | 134 / 156               | 16 / 36               | 0                             | 50              |
+
+The withheld sample had 65 supported findings and 91 gaps. The engine classified 43 supported findings correctly and missed 22. Support recall was 66.2%. Zero contradictions were labeled, so conflict recall and precision are undefined. Measured local inference p50 and p95 on the withheld cases were 249 and 1,133 ms. Machine load, cold starts and documents affect these values. No external generation or provider fees were involved. Local compute cost was not metered.
+
+Subsequent runs on these 101 records are regression checks. Only the first run of new blinded cases measures performance before learning from those labels.
+
+## Optional live integration check
+
+`node scripts/live-benchmark.js --send-public-excerpts` sends selected excerpts from 12 named development records to the configured production Mastra model. Run only with authorization and remaining gateway and network quota. Each case uses a creation and run request. The script removes the review after analysis, checks that its workspace is empty and reports timing separately from local inference. It never approves or signs on anyone’s behalf. Production results depend on the provider. A reviewer can disagree with an interpretation or request stronger linkage to a version.
+
+`npm run test:legacy` retains the original ten synthetic narratives as software regression tests only. No synthetic case counts toward public evidence results.
 
 ## Browser evidence tests
 
@@ -31,6 +48,8 @@ The structured reader handles complete single-suite DejaGNU summary blocks up to
 Light review considers release identity, validation, and approval. Standard adds review scope, changes, and outstanding work. The engine ranks passages against two natural-language questions or descriptions per topic. It combines cosine similarity with explicit release identifiers and topic cues. Rules check for denials, provisional language, conflicting outcomes, and separate test suites. A supported observation describes what an entry reports. A gap calls for additional evidence or a disposition. A conflict preserves both excerpts for reconciliation.
 
 The local draft uses attributes from the selected passage. If the operator enables an external editor and the submitter explicitly authorizes it, that editor can select one of two or three competing complete excerpts per supported topic. Server-side validation enforces exact matches. The editor receives no signing authority and cannot override a gap or suppress a conflict. Submitters must remove confidential material themselves before opting in.
+
+The separately authorized reasoning mode compares selected evidence and critiques the local assessment. Each proposed citation has to come from the offered set. The server rejects an unsafe or ungrounded suggestion independently of valid suggestions on other topics. Critique can mark a positive observation uncertain where the excerpt does not establish its release. The reviewer sees the number of applied and rejected critiques.
 
 ## Known limits
 
