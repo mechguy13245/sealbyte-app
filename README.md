@@ -21,15 +21,15 @@ Open `http://127.0.0.1:3000`. The development server binds to loopback and serve
 
 1. Paste evidence first. Check suggested release details against the named line and edit them as needed. Document types organize the draft only. Start a review with up to eight distinct TXT, Markdown, JSON or CSV documents. Pasted notes count toward the combined 32,000-character limit. Keep secrets, personal data, code and credentials out of uploads. Input filtering is incomplete.
 2. Choose Light for release identity, validation and sign-off. Standard adds review scope, changes and open work. Follow citations to the original text. Check the full original if the model skipped any material.
-3. Review the most important findings first. Open an explanation or copy the request for missing evidence. Adding a source rechecks all topics together. Choose **Mark as resolved** only when the finding has supporting citations. The resolution note becomes the approved wording. Decide every observation. At least one must remain. Enter a lead name and send the one-use link privately to a peer in a different browser profile. It expires within 24 hours.
+3. Review the most important findings first. Open an explanation or copy the request for missing evidence. Adding a source rechecks all topics together. Choose **Mark as resolved** only when the finding has supporting citations. The resolution note becomes the approved wording. Decide every observation. At least one must remain. Enter a lead name and send the one-use link privately to a peer using a different approved Google account. It expires within 24 hours.
 4. The peer can request changes or sign the frozen edition. Once joined, that peer remains bound to the review. Both reviewers should independently confirm identity outside the app. The server signs the report with its issuer key. The names are self-reported.
 5. Download the signed JSON, export a local PDF or issue a read-only link valid for up to 72 hours. Verify the JSON using **Verify report** or the offline instructions. Revocation cannot recall downloaded copies. Reassessment starts with a new revision and fresh evidence and decisions.
 
-**Private session** keeps unfinished intake in the current tab. Reloading drops those notes. Switch to **Save workspace** to keep reviews and sync one encrypted new-review draft. Copy the recovery key to a password manager. It grants full workspace access for 30 days. Replacing it invalidates the previous key and sessions on other devices. Signing out ends only this session. Reassessment drafts stay in the tab. Neither draft mode saves permission to share excerpts. Check **Review history** if you lose a submission response.
+Production requires an approved Google account. Sign in to keep reviews and sync one encrypted new-review draft across devices. Signing out ends only this session. Reassessment drafts stay in the tab. Neither draft mode saves permission to share excerpts. Check **Review history** if you lose a submission response. Local development without an allowlist also supports temporary private sessions and recovery-key workspaces; these cannot open production review content.
 
 The lead and peer can see the latest change request and up to 20 earlier requests. When you reopen a saved edit, **Restore AI draft** explicitly replaces your wording. The signed report omits private feedback and excluded items.
 
-An HttpOnly cookie identifies the current session. Losing a private cookie without a recovery key can end access. A saved workspace has a separate account session. Optional Google and email access is described in [account setup](docs/accounts.md). The limit is 30 active reviews per workspace. Each network can make 50 creation, run or recheck requests per UTC hour. Starting sign-in, finishing sign-in, creating a key and restoring a key have a separate shared allowance of 12 attempts per network each hour. Verify reviewer identity and processing terms before handling client evidence.
+An HttpOnly cookie identifies the current session. Sign in again with the same approved Google account to restore its workspace. See [account setup](docs/accounts.md) to manage approved accounts. The limit is 30 active reviews per workspace. Each network can make 50 creation, run or recheck requests per UTC hour. Account actions have a separate allowance of 12 attempts per network each hour. Verify reviewer identity and processing terms before handling client evidence.
 
 ### Offline CLI
 
@@ -49,19 +49,20 @@ Use the GitHub-connected Vercel project with Node 22 and the Vite preset. Produc
 
 Configure production secrets in the hosting environment. Never commit values or put them in client variables.
 
-| Variable | Use |
-| --- | --- |
-| APP_KEY | 32 random bytes encoded as base64 for encryption and session derivation |
-| SIGNING_KEY | Base64 of the issuer's Ed25519 PKCS8 private PEM |
-| BLOB_READ_WRITE_TOKEN | Token for the project's private Vercel Blob store |
-| APP_ORIGIN | Override the canonical HTTPS origin if using a custom domain |
-| INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest |
-| MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5` |
-| SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests |
-| SEALBYTE_AUTH_URL and SEALBYTE_AUTH_PUBLISHABLE_KEY | Server-side Supabase project URL and publishable key. See [account setup](docs/accounts.md) |
-| SEALBYTE_AUTH_METHODS | Comma-separated verified providers, either or both of `google` and `email`. Empty disables provider sign-in |
-| MASTRA_DAILY_LIMIT | Maximum paid request attempts per UTC day across all instances. Defaults to 100 |
-| AI_MODEL and AI_GATEWAY_API_KEY | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured |
+| Variable                                                   | Use                                                                                                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| APP_KEY                                                    | 32 random bytes encoded as base64 for encryption and session derivation                                                                            |
+| SIGNING_KEY                                                | Base64 of the issuer's Ed25519 PKCS8 private PEM                                                                                                   |
+| BLOB_READ_WRITE_TOKEN                                      | Token for the project's private Vercel Blob store                                                                                                  |
+| APP_ORIGIN                                                 | Override the canonical HTTPS origin if using a custom domain                                                                                       |
+| INNGEST_EVENT_KEY and INNGEST_SIGNING_KEY                  | Optional background recovery. Sync the signed endpoint at `/api/inngest` after provisioning Inngest                                                |
+| MASTRA_GATEWAY_API_KEY, MASTRA_PROJECT_ID and MASTRA_MODEL | Optional project-scoped Mastra Gateway key, expected project UUID and model such as `anthropic/claude-sonnet-5.5`                                  |
+| SEALBYTE_DATABASE_URL and SEALBYTE_DATABASE_CA             | Restricted Supabase pooler URL and trusted database CA in PEM format. Required for hosted Mastra requests                                          |
+| SEALBYTE_AUTH_URL and SEALBYTE_AUTH_PUBLISHABLE_KEY        | Server-side Supabase project URL and publishable key. See [account setup](docs/accounts.md)                                                        |
+| SEALBYTE_AUTH_METHODS                                      | Set to `google` after verifying the Google callback. Email sign-in is not supported                                                                |
+| SEALBYTE_ALLOWED_EMAILS                                    | Comma- or newline-separated approved Google email addresses. Production always requires an approved account; an absent or empty list denies access |
+| MASTRA_DAILY_LIMIT                                         | Maximum paid request attempts per UTC day across all instances. Defaults to 100                                                                    |
+| AI_MODEL and AI_GATEWAY_API_KEY                            | Legacy Vercel AI Gateway configuration, used only when Mastra is unconfigured                                                                      |
 
 Keep recovery copies of keys in an access-controlled secret manager. Changing APP_KEY makes existing records unreadable. Archive trusted public keys before rotating the signing key.
 

@@ -14,7 +14,7 @@ import {
   UserRoundCheck,
 } from 'lucide-react'
 import { call } from './api.js'
-import Account, { callback } from './Account.jsx'
+import Account, { callback, GoogleSignIn } from './Account.jsx'
 import { draftSync } from './draft.js'
 import {
   Badge,
@@ -53,9 +53,15 @@ function Header({ route, session, drafts, sync }) {
             </a>
           ))}
         </nav>
-        <button className="session-info" {...dialogTrigger(() => setShowInfo(true))}>
+        <button className="session-info" disabled={!session} {...dialogTrigger(() => setShowInfo(true))}>
           <LockKeyhole size={14} />
-          {session?.profile ? 'My workspace' : session?.methods?.length ? 'Sign in' : 'Private session'}
+          {!session
+            ? 'Workspace'
+            : session.profile
+              ? 'My workspace'
+              : session.access?.required || session.methods?.includes('google')
+                ? 'Sign in'
+                : 'Private session'}
         </button>
         {showInfo && (
           <Account
@@ -166,7 +172,7 @@ function Archive({ records, saved }) {
   )
 }
 
-function Invitation({ id, token, onJoined, saved }) {
+function Invitation({ id, token, onJoined, saved, restricted }) {
   const { busy, task, error } = useTask()
   return (
     <div className="center-card panel pane stack">
@@ -174,7 +180,10 @@ function Invitation({ id, token, onJoined, saved }) {
       <h1>Peer invitation</h1>
       <p>
         Join as the independent reviewer. You’ll see the release documents, AI observations and lead
-        decisions. Use a different browser profile from the lead.
+        decisions.{' '}
+        {restricted
+          ? 'Use a different approved Google account from the lead.'
+          : 'Use a different browser profile from the lead.'}
       </p>
       <p className="fine">
         {saved
@@ -198,15 +207,35 @@ function Invitation({ id, token, onJoined, saved }) {
   )
 }
 
-function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
+function AccessGate({ session, sync, error, retry }) {
+  return (
+    <div className="center-card panel pane stack">
+      <LockKeyhole size={28} />
+      <h1>Sign in to SealByte</h1>
+      <p>Only approved Google accounts can access this workspace. New accounts cannot sign up.</p>
+      <p>Ask the workspace owner to approve your Google account before signing in.</p>
+      <Problem message={error} />
+      <GoogleSignIn session={session} sync={sync} />
+      {error && (
+        <Button variant="secondary" icon={RotateCw} onClick={retry}>
+          Retry
+        </Button>
+      )}
+      <p className="fine">You can verify a report or view plans without signing in.</p>
+    </div>
+  )
+}
+
+function Screen({ hash, openRecord, entry, draftRef, session, setSession, sync, auth }) {
   const [route, id, token] = hash.split('/')
   const { task, busy, error } = useTask()
   // Create and join already ran in this session. Begin analysis without reloading history.
-  const [loaded, setLoaded] = useState(entry ? {} : null)
+  const [loaded, setLoaded] = useState(entry ? { session } : null)
   const load = () =>
     task('load', async () => {
       const session = await call('list', { history: route === 'history' })
       setSession(session)
+      setLoaded({ session })
       if (auth.current) {
         const data = auth.current
         auth.current = null
@@ -216,6 +245,7 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
         window.location.reload()
         return
       }
+      if (session.access?.required && !session.access.allowed) return
       if (session.profile && route === 'new') await sync.load(draftRef)
       if ((route === 'report' || route === 'invite') && (!id || !token)) {
         throw Error('This address is incomplete. Open the original private link from the lead reviewer.')
@@ -233,6 +263,13 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
     window.scrollTo(0, 0)
     if (!entry) load()
   }, [])
+  if (busy || (!loaded && !error)) return <Loading />
+  if (
+    loaded?.session.access?.required &&
+    !loaded.session.access.allowed &&
+    !['verify', 'plans'].includes(route)
+  )
+    return <AccessGate session={loaded.session} sync={sync} error={error} retry={load} />
   if (error)
     return (
       <div className="center-card stack">
@@ -242,7 +279,6 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
         </Button>
       </div>
     )
-  if (!loaded || busy) return <Loading />
   switch (route) {
     case 'new':
     case 'reassess':
@@ -263,6 +299,7 @@ function Screen({ hash, openRecord, entry, draftRef, setSession, sync, auth }) {
       return (
         <Invitation
           saved={loaded.session.profile}
+          restricted={loaded.session.access?.required}
           id={id}
           token={token}
           onJoined={(record) => openRecord(record, false)}
@@ -368,38 +405,41 @@ function App() {
     <>
       <Header route={page.hash.split('/')[0]} session={session} drafts={drafts} sync={sync} />
       <main className="wrap" id="main" tabIndex={-1}>
-        {!!notice?.text && (page.hash === 'new' || notice.failed || notice.text === 'Saving draft…') && (
-          <div
-            className={'sync-status' + (notice.failed ? ' failed' : '')}
-            role="status"
-            data-sync-pending={notice.text === 'Saving draft…' || notice.failed || undefined}
-          >
-            {notice.text}
-            {notice.failed && (
-              <div className="account-actions">
-                <Button variant="secondary" onClick={() => sync.flush().catch(() => {})}>
-                  Retry save
-                </Button>
-                <Button
-                  variant="text"
-                  onClick={() => {
-                    if (
-                      !window.confirm(
-                        'Discard unsaved draft changes in this tab and load the saved copy?',
+        {!(session?.access?.required && !session.access.allowed) &&
+          !!notice?.text &&
+          (page.hash === 'new' || notice.failed || notice.text === 'Saving draft…') && (
+            <div
+              className={'sync-status' + (notice.failed ? ' failed' : '')}
+              role="status"
+              data-sync-pending={notice.text === 'Saving draft…' || notice.failed || undefined}
+            >
+              {notice.text}
+              {notice.failed && (
+                <div className="account-actions">
+                  <Button variant="secondary" onClick={() => sync.flush().catch(() => {})}>
+                    Retry save
+                  </Button>
+                  <Button
+                    variant="text"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          'Discard unsaved draft changes in this tab and load the saved copy?',
+                        )
                       )
-                    )
-                      return
-                    sync.departing = true
-                    window.location.reload()
-                  }}
-                >
-                  Load saved copy
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+                        return
+                      sync.departing = true
+                      window.location.reload()
+                    }}
+                  >
+                    Load saved copy
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         <Screen
+          session={session}
           setSession={setSession}
           sync={sync}
           auth={auth}

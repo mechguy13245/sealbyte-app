@@ -9,15 +9,16 @@ import { launch } from '../scripts/serve.js'
 // loopback provider. No Google account, mailbox or hosted project is involved.
 const email = 'member@example.invalid'
 const google = 'Continue with Google'
-const mail = 'Sign in with email'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const notes = (page) => page.getByLabel('Evidence notes', { exact: true })
 const navigate = (page, name) => page.getByRole('navigation').getByRole('link', { name }).click()
 
 function localProvider(origin) {
   const user = { id: randomUUID(), email, email_confirmed_at: new Date().toISOString() }
+  user.app_metadata = { provider: 'email', providers: ['email', 'google'] }
+  user.identities = [{ provider: 'google', identity_data: { email, email_verified: true } }]
   const codes = new Map()
-  const state = { codes, exchanges: 0, logouts: [], deny: false }
+  const state = { codes, exchanges: 0, logouts: [], deny: false, hold: false }
   const server = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, origin)
     const query = Object.fromEntries(searchParams)
@@ -25,31 +26,29 @@ function localProvider(origin) {
       res.writeHead(status, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
     }
-    const oauth = pathname === '/auth/v1/authorize' && req.method === 'GET'
-    if (oauth || (pathname === '/auth/v1/otp' && req.method === 'POST')) {
-      const input = oauth ? query : await json(req)
-      const callback = origin + (oauth ? '/auth/callback' : '/auth/confirm')
+    if (pathname === '/auth/v1/authorize' && req.method === 'GET') {
+      const callback = origin + '/auth/callback'
       if (
         query.redirect_to !== callback ||
-        (oauth ? input.provider !== 'google' : input.email !== email || !input.create_user) ||
-        input.code_challenge_method !== 's256' ||
-        !input.code_challenge
+        query.provider !== 'google' ||
+        query.code_challenge_method !== 's256' ||
+        !query.code_challenge
       )
         return reply(400, { message: 'Unexpected sign-in request' })
-      if (!oauth && state.throttled) return reply(429, { message: 'Too many emails' })
-      if (oauth && state.deny) {
+      if (state.deny) {
         res.writeHead(302, { Location: callback + '?error=access_denied#error=access_denied' })
         return res.end()
       }
       const code = randomUUID()
-      codes.set(code, input.code_challenge)
+      codes.set(code, query.code_challenge)
       const link = callback + '?code=' + code
-      if (oauth) {
-        res.writeHead(302, { Location: link })
-        return res.end()
-      }
       state.link = link
-      return reply(200, {})
+      if (state.hold) {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        return res.end('<a href="' + link + '">Return to SealByte</a>')
+      }
+      res.writeHead(302, { Location: link })
+      return res.end()
     }
     if (pathname === '/auth/v1/token' && query.grant_type === 'pkce' && req.method === 'POST') {
       state.exchanges++
@@ -65,6 +64,7 @@ function localProvider(origin) {
         return reply(400, { message: 'Expired or invalid code' })
       return reply(200, {
         user,
+        provider_token: 'offline-google-token',
         access_token: 'offline-access',
         refresh_token: 'offline-refresh',
         expires_in: 3600,
@@ -87,7 +87,7 @@ const close = (server) =>
 const test = base.extend({
   app: async ({ context }, use, info) => {
     const dir = info.outputPath('workspace')
-    const app = await launch({ PORT: '0', SEALBYTE_DIR: dir })
+    const app = await launch({ PORT: '0', SEALBYTE_DIR: dir, SEALBYTE_ALLOWED_EMAILS: email })
     const { server, state } = localProvider(app.origin)
     try {
       await new Promise((resolve, reject) =>
@@ -95,7 +95,7 @@ const test = base.extend({
       )
       // Use separate hosts so the browser doesn't send workspace cookies to the provider.
       const url = 'http://localhost:' + server.address().port
-      app.config.auth = { url, key: 'offline-only', enabled: ['google', 'email'] }
+      app.config.auth = { url, key: 'offline-only', enabled: ['google'] }
       const localOnly = (route) =>
         [app.origin, url].includes(new URL(route.request().url()).origin)
           ? route.continue()
@@ -108,7 +108,7 @@ const test = base.extend({
     }
   },
 })
-test.use({ actionTimeout: 6000, navigationTimeout: 8000, serviceWorkers: 'block' })
+test.use({ headless: true, actionTimeout: 6000, navigationTimeout: 8000, serviceWorkers: 'block' })
 
 // Public Apache Arrow release from public-records.test.js. Queue the review
 // through the local API so these tests need neither inference nor a model build.
@@ -126,18 +126,37 @@ async function queueReview(page, origin, title) {
   await expect(result).toBeOK()
 }
 
-async function requestLink(page, provider) {
-  await button(page, mail).click()
-  await page.getByLabel('Email address').fill(email)
-  await button(page, 'Email me a link').click()
-  await expect(page.getByRole('dialog').getByRole('status')).toContainText('Check your inbox')
-  return provider.link
+function workRequests(page, origin) {
+  const requests = []
+  page.on('request', (request) => {
+    if (request.url() !== origin + '/api/work' || request.method() !== 'POST') return
+    requests.push({ ...request.postDataJSON(), url: page.url() })
+  })
+  return requests
 }
 
-async function signIn(page, app, method) {
+async function noLegacyAccess(page) {
+  await expect(
+    page.getByRole('button', {
+      name: /^(Sign in with email|Email me a link|Private session|Save workspace|Use a recovery key|Replace recovery key)$/,
+    }),
+  ).toHaveCount(0)
+  await expect(page.getByLabel('Email address', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/This browser profile holds your access key/)).toHaveCount(0)
+  await expect(page.getByText(/Your private reviews stay in this browser/)).toHaveCount(0)
+}
+
+async function gated(page) {
+  await expect(page.getByRole('heading', { name: 'Sign in to SealByte', exact: true })).toBeVisible()
+  await expect(notes(page)).toHaveCount(0)
+  await expect(page.locator('.archive-row')).toHaveCount(0)
+  await noLegacyAccess(page)
+}
+
+async function signIn(page, app) {
   await button(page, 'Sign in').click()
-  if (method === 'google') await button(page, google).click()
-  else await page.goto(await requestLink(page, app.provider))
+  await expect(button(page.getByRole('dialog'), 'Sign in with email')).toHaveCount(0)
+  await button(page.getByRole('dialog'), google).click()
   await expect(page).toHaveURL(app.origin + '/#history')
   await expect(page.getByRole('heading', { name: 'Review history' })).toBeVisible()
   await button(page, 'My workspace').click()
@@ -145,170 +164,352 @@ async function signIn(page, app, method) {
   await button(page, 'Close dialog').click()
 }
 
-test.describe('controlled local provider', () => {
-  for (const method of ['google', 'email']) {
-    test(
-      method + ' PKCE separates guest reviews and restores account history and draft on return',
-      async ({ app, page }) => {
-        const callbacks = []
-        page.on('request', (request) => {
-          if (request.url() !== app.origin + '/api/work' || request.method() !== 'POST') return
-          const data = request.postDataJSON()
-          if (data.action === 'authFinish') callbacks.push({ method: data.method, url: page.url() })
-        })
-        await queueReview(page, app.origin, 'Arrow guest review')
-        await page.goto(app.origin + '/#history')
-        const rows = page.locator('.archive-row')
-        await expect(rows).toHaveText([/Arrow guest review/])
+test.describe('controlled local Google provider', () => {
+  test('approved Google account restores its history and draft after sign-out', async ({
+    app,
+    page,
+  }) => {
+    const requests = workRequests(page, app.origin)
+    await page.goto(app.origin)
+    await gated(page)
+    await signIn(page, app)
+    await expect(page.getByText('No reviews in this session')).toBeVisible()
+    await queueReview(page, app.origin, 'Arrow account review')
+    await navigate(page, 'New review')
+    await notes(page).fill(subject)
+    await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
+    await navigate(page, 'Review history')
+    await expect(page.locator('.archive-row')).toHaveText([/Arrow account review/])
+    await navigate(page, 'New review')
+    await expect(notes(page)).toHaveValue(subject)
+    await page.reload()
+    await expect(notes(page)).toHaveValue(subject)
+    expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
+    await button(page, 'My workspace').click()
+    await noLegacyAccess(page)
+    await button(page, 'Sign out').click()
+    await gated(page)
+    await navigate(page, 'Review history')
+    await gated(page)
+    await signIn(page, app)
+    await expect(page.locator('.archive-row')).toHaveText([/Arrow account review/])
+    await navigate(page, 'New review')
+    await expect(notes(page)).toHaveValue(subject)
+    // Codes are consumed only after the callback address has been scrubbed.
+    expect(
+      requests.filter((r) => r.action === 'authFinish').map(({ method, url }) => ({ method, url })),
+    ).toEqual([
+      { method: 'google', url: app.origin + '/' },
+      { method: 'google', url: app.origin + '/' },
+    ])
+    expect(app.provider.exchanges).toBe(2)
+    expect(app.provider.logouts).toEqual(['local', 'local'])
+  })
 
-        await signIn(page, app, method)
-        await expect(page.getByText('No reviews in this session')).toBeVisible()
-        await queueReview(page, app.origin, 'Arrow account review')
-        await navigate(page, 'New review')
-        await notes(page).fill(subject)
-        await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
-        await page.reload()
-        await expect(notes(page)).toHaveValue(subject)
-        await expect(button(page, 'My workspace')).toBeVisible()
-        expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
+  test('unapproved Google account stays gated and can retry after approval', async ({ app, page }) => {
+    app.config.access.emails = new Set(['another@example.invalid'])
+    const requests = workRequests(page, app.origin)
+    await page.goto(app.origin)
+    await button(page.getByRole('main'), google).click()
+    await expect(page.getByRole('alert')).toContainText('Google account is not approved')
+    await expect(page).toHaveURL(app.origin + '/')
+    await gated(page)
+    expect(app.provider.exchanges).toBe(1)
+    expect(app.provider.logouts).toEqual(['local'])
+    expect(requests.every((r) => ['list', 'authStart', 'authFinish'].includes(r.action))).toBe(true)
+    await button(page, 'Retry').click()
+    await gated(page)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    app.config.access.emails.add(email)
+    await button(page.getByRole('main'), google).click()
+    await expect(button(page, 'My workspace')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Review history' })).toBeVisible()
+    expect(app.provider.exchanges).toBe(2)
+  })
 
-        await button(page, 'My workspace').click()
-        await button(page, 'Sign out').click()
-        await expect(button(page, 'Sign in')).toBeVisible()
-        await expect(notes(page)).toHaveValue('')
-        await navigate(page, 'Review history')
-        await page.reload()
-        await expect(rows).toHaveText([/Arrow guest review/])
-        await signIn(page, app, method)
-        await expect(rows).toHaveText([/Arrow account review/])
-        await navigate(page, 'New review')
-        await expect(notes(page)).toHaveValue(subject)
-        // Both callbacks must scrub the address before posting the code.
-        expect(callbacks).toEqual([
-          { method, url: app.origin + '/' },
-          { method, url: app.origin + '/' },
-        ])
-        expect(app.provider.exchanges).toBe(2)
-        expect(app.provider.logouts).toEqual(['local', 'local'])
-      },
-    )
-  }
-
-  test('Google denial clears the callback and leaves the guest able to retry', async ({ app, page }) => {
+  test('Google cancellation clears the callback and keeps retry behind the gate', async ({
+    app,
+    page,
+  }) => {
     app.provider.deny = true
     await page.goto(app.origin)
-    await button(page, 'Sign in').click()
-    await button(page, google).click()
+    await button(page.getByRole('main'), google).click()
     await expect(page.getByRole('alert')).toContainText('Google sign-in was cancelled')
     await expect(page).toHaveURL(app.origin + '/')
     expect(app.provider.exchanges).toBe(0)
     await button(page, 'Retry').click()
-    await expect(notes(page)).toBeVisible()
+    await gated(page)
     app.provider.deny = false
-    await signIn(page, app, 'google')
+    await signIn(page, app)
   })
 
-  test('expired email code is rejected and cannot be exchanged twice', async ({ page, app }) => {
+  test('expired Google code is rejected once and cannot be exchanged twice', async ({ page, app }) => {
+    app.provider.hold = true
     await page.goto(app.origin)
-    await button(page, 'Sign in').click()
-    const link = await requestLink(page, app.provider)
+    await button(page.getByRole('main'), google).click()
+    await expect(page.getByRole('link', { name: 'Return to SealByte' })).toBeVisible()
+    const link = app.provider.link
     app.provider.codes.clear()
-    await page.goto(link)
+    await page.getByRole('link', { name: 'Return to SealByte' }).click()
     await expect(page.getByRole('alert')).toContainText('Sign-in expired')
     await expect(page).toHaveURL(app.origin + '/')
+    await gated(page)
     await page.goto(link)
-    await expect(page.getByRole('alert')).toContainText('Start sign-in again')
+    await expect(page.getByRole('alert')).toContainText('Start sign-in again with Google')
     expect(app.provider.exchanges).toBe(1)
     await page.reload()
-    await expect(notes(page)).toBeVisible()
-    await expect(button(page, 'Sign in')).toBeVisible()
+    await gated(page)
   })
 
-  test('email links and sign-out are browser-specific, saved history follows the account', async ({
+  test('Google callbacks and sign-out are browser-specific while account history follows sign-in', async ({
     page,
     app,
     browser,
   }) => {
+    app.provider.hold = true
     await page.goto(app.origin)
-    await button(page, 'Sign in').click()
-    const link = await requestLink(page, app.provider)
-    const other = await browser.newPage()
+    await button(page.getByRole('main'), google).click()
+    await expect(page.getByRole('link', { name: 'Return to SealByte' })).toBeVisible()
+    const link = app.provider.link
+    const other = await browser.newPage({ serviceWorkers: 'block' })
     try {
       await other.route('**/*', app.localOnly)
       await other.goto(link)
-      await expect(other.getByRole('alert')).toContainText('Start sign-in again')
+      await expect(other.getByRole('alert')).toContainText('Start sign-in again with Google')
       await expect(other).toHaveURL(app.origin + '/')
+      await gated(other)
       expect(app.provider.exchanges).toBe(0)
-      await page.goto(link)
+      await page.getByRole('link', { name: 'Return to SealByte' }).click()
       await expect(button(page, 'My workspace')).toBeVisible()
       await queueReview(page, app.origin, 'Arrow account review')
       await other.reload()
-      await expect(notes(other)).toBeVisible()
-      await expect(button(other, 'Sign in')).toBeVisible()
-      await signIn(other, app, 'email')
+      await gated(other)
+      app.provider.hold = false
+      await signIn(other, app)
       await expect(other.locator('.archive-row')).toHaveText([/Arrow account review/])
       await button(other, 'My workspace').click()
       await button(other, 'Sign out').click()
-      await expect(notes(other)).toHaveValue('')
-      await expect(button(other, 'Sign in')).toBeVisible()
+      await gated(other)
       await page.reload()
       await expect(button(page, 'My workspace')).toBeVisible()
       await expect(page.locator('.archive-row')).toHaveText([/Arrow account review/])
+      expect(app.provider.exchanges).toBe(2)
+      expect(app.provider.logouts).toEqual(['local', 'local'])
     } finally {
       await other.close()
     }
   })
 
-  test('both methods open the same confirmed account on mobile', async ({ page, app }) => {
-    await page.setViewportSize({ width: 320, height: 760 })
-    await page.goto(app.origin)
-    await signIn(page, app, 'google')
-    await queueReview(page, app.origin, 'Arrow signed-in workspace')
-    await button(page, 'My workspace').click()
-    await button(page, 'Sign out').click()
-    await expect(notes(page)).toBeVisible()
-    await signIn(page, app, 'email')
-    await expect(page.locator('.archive-row')).toHaveText([/Arrow signed-in workspace/])
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    expect(app.provider.logouts).toEqual(['local', 'local'])
+  for (const suffix of [
+    '?code=old-email-code#access_token=legacy-token',
+    '?error=access_denied&error_description=internal-details#error=access_denied',
+    '#access_token=legacy-token&refresh_token=legacy-refresh',
+  ]) {
+    test(
+      'legacy email callback is scrubbed without an exchange: ' + suffix.split('=')[0],
+      async ({ page, app }) => {
+        const requests = workRequests(page, app.origin)
+        await page.goto(app.origin + '/auth/confirm' + suffix)
+        await expect(page.getByRole('alert')).toContainText(
+          'Email sign-in is no longer available. Continue with an approved Google account.',
+        )
+        await expect(page).toHaveURL(app.origin + '/')
+        await expect(
+          page.getByText(/internal-details|legacy-token|legacy-refresh|old-email-code/),
+        ).toHaveCount(0)
+        await gated(page)
+        expect(requests.map((r) => r.action)).toEqual(['list'])
+        expect(app.provider.exchanges).toBe(0)
+        await button(page, 'Retry').click()
+        await gated(page)
+        await expect(page.getByRole('alert')).toHaveCount(0)
+      },
+    )
+  }
+
+  test('private routes are gated before loading history, drafts, invitations or reports', async ({
+    app,
+    page,
+  }) => {
+    const requests = workRequests(page, app.origin)
+    for (const route of [
+      'new',
+      'history',
+      'review/id',
+      'reassess/id',
+      'invite/id/token',
+      'report/id/token',
+    ]) {
+      await page.goto(app.origin + '/#' + route)
+      await gated(page)
+      await expect(button(page, 'Join review')).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Review history' })).toHaveCount(0)
+    }
+    expect(requests.map((r) => r.action)).toEqual(Array(6).fill('list'))
+    await button(page, 'Sign in').click()
+    await expect(page.getByRole('dialog')).toContainText('Only approved Google accounts')
+    await noLegacyAccess(page)
   })
 
-  test('email throttling, changing address and a rejected link leave the workspace available', async ({
-    page,
+  test('verification and plans remain publicly usable on mobile', async ({ page, app }) => {
+    await page.setViewportSize({ width: 320, height: 760 })
+    const requests = workRequests(page, app.origin)
+    await page.goto(app.origin)
+    await gated(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await navigate(page, 'Plans')
+    await expect(page.getByRole('heading', { name: 'Plans & pricing' })).toBeVisible()
+    await navigate(page, 'Verify report')
+    await expect(page.getByRole('heading', { name: 'Verify report' })).toBeVisible()
+    await page.getByLabel('Signed report file').setInputFiles({
+      name: 'invalid-report.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ report: {}, signed: {} })),
+    })
+    await button(page, 'Verify report').click()
+    await expect(page.getByRole('alert')).toContainText('Signature invalid')
+    expect(requests.some((r) => r.action === 'verify')).toBe(true)
+    expect(requests.every((r) => ['list', 'verify'].includes(r.action))).toBe(true)
+    await navigate(page, 'New review')
+    await gated(page)
+    await signIn(page, app)
+    await button(page, 'My workspace').click()
+    await noLegacyAccess(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await button(page, 'Sign out').click()
+    await gated(page)
+  })
+
+  test('missing Google configuration shows an unavailable gate without guest or key fallback', async ({
     app,
+    page,
+  }) => {
+    app.config.auth = undefined
+    await page.goto(app.origin)
+    await gated(page)
+    await expect(button(page.getByRole('main'), google)).toBeDisabled()
+    await expect(page.getByRole('status')).toContainText('Google sign-in is currently unavailable')
+    await button(page, 'Sign in').click()
+    await expect(button(page.getByRole('dialog'), google)).toBeDisabled()
+    await noLegacyAccess(page)
+    expect(app.provider.exchanges).toBe(0)
+  })
+
+  test('list connection failure offers retry without exposing an intake form', async ({ app, page }) => {
+    let fail = true
+    await page.route('**/api/work', (route) => {
+      if (fail && route.request().postDataJSON()?.action === 'list') {
+        fail = false
+        return route.abort()
+      }
+      return route.continue()
+    })
+    await page.goto(app.origin)
+    await expect(page.getByRole('alert')).toContainText('Connection interrupted')
+    await expect(notes(page)).toHaveCount(0)
+    await expect(button(page, 'Workspace')).toBeDisabled()
+    await button(page, 'Retry').click()
+    await gated(page)
+    await signIn(page, app)
+  })
+
+  test('a failed Google start can be retried from the gate', async ({ app, page }) => {
+    let fail = true
+    await page.route('**/api/work', (route) => {
+      if (fail && route.request().postDataJSON()?.action === 'authStart') {
+        fail = false
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Google sign-in is unavailable.' }),
+        })
+      }
+      return route.continue()
+    })
+    await page.goto(app.origin)
+    await button(page.getByRole('main'), google).click()
+    await expect(page.getByRole('alert')).toContainText('Google sign-in is unavailable')
+    await gated(page)
+    expect(app.provider.exchanges).toBe(0)
+    await button(page.getByRole('main'), google).click()
+    await expect(button(page, 'My workspace')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Review history' })).toBeVisible()
+  })
+
+  test('revoked Google approval hides the account history and draft on reload', async ({
+    app,
+    page,
   }) => {
     await page.goto(app.origin)
-    await button(page, 'Sign in').click()
-    await button(page, mail).click()
-    await page.getByLabel('Email address').fill(email)
-    app.provider.throttled = true
-    await button(page, 'Email me a link').click()
-    await expect(page.getByRole('alert')).toContainText('Too many sign-in emails')
-    await button(page, 'Back').click()
-    await expect(page.getByRole('alert')).toHaveCount(0)
-    app.provider.throttled = false
-    await requestLink(page, app.provider)
-    await button(page, 'Change email address').click()
-    await expect(page.getByLabel('Email address')).toHaveValue(email)
-    await page.goto(app.origin + '/auth/confirm#error=access_denied&error_description=internal-details')
-    await expect(page.getByRole('alert')).toContainText('This email link is invalid or expired')
-    await expect(page.getByText(/internal-details/)).toHaveCount(0)
-    await expect(page).toHaveURL(app.origin + '/')
-    expect(app.provider.exchanges).toBe(0)
-    await button(page, 'Retry').click()
-    await expect(notes(page)).toBeVisible()
+    await signIn(page, app)
+    await queueReview(page, app.origin, 'Arrow account review')
+    await navigate(page, 'New review')
+    await notes(page).fill(subject)
+    await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
+    app.config.access.emails.clear()
+    await page.reload()
+    await gated(page)
+    await navigate(page, 'Review history')
+    await gated(page)
+    await expect(button(page, 'My workspace')).toHaveCount(0)
+    await expect(page.getByText(/Arrow account review|Saved draft restored|Draft saved/)).toHaveCount(0)
   })
 
-  for (const enabled of [[], ['google'], ['email']]) {
-    test('available sign-in methods: ' + (enabled[0] || 'recovery key only'), async ({ app, page }) => {
-      if (enabled.length) app.config.auth.enabled = enabled
-      else app.config.auth = undefined
-      await page.goto(app.origin)
-      await expect(notes(page)).toBeVisible()
-      await button(page, enabled.length ? 'Sign in' : 'Private session').click()
-      await expect(button(page, 'Use a recovery key')).toBeVisible()
-      await expect(button(page, google)).toHaveCount(Number(enabled.includes('google')))
-      await expect(button(page, mail)).toHaveCount(Number(enabled.includes('email')))
-    })
-  }
+  test('unrestricted local Google sign-in keeps guest and account work separate', async ({
+    app,
+    page,
+  }) => {
+    app.config.access = { required: false, emails: new Set() }
+    await queueReview(page, app.origin, 'Arrow guest review')
+    await page.goto(app.origin + '/#history')
+    const rows = page.locator('.archive-row')
+    await expect(rows).toHaveText([/Arrow guest review/])
+    await signIn(page, app)
+    await expect(page.getByText('No reviews in this session')).toBeVisible()
+    await queueReview(page, app.origin, 'Arrow account review')
+    await navigate(page, 'New review')
+    await notes(page).fill(subject)
+    await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
+    await button(page, 'My workspace').click()
+    await button(page, 'Sign out').click()
+    await expect(notes(page)).toHaveValue('')
+    await navigate(page, 'Review history')
+    await expect(rows).toHaveText([/Arrow guest review/])
+    await signIn(page, app)
+    await expect(rows).toHaveText([/Arrow account review/])
+    await navigate(page, 'New review')
+    await expect(notes(page)).toHaveValue(subject)
+  })
+
+  test('unrestricted local recovery remains usable and is hidden when access is restricted', async ({
+    app,
+    page,
+  }) => {
+    app.config.access = { required: false, emails: new Set() }
+    app.config.auth = undefined
+    await page.goto(app.origin)
+    await notes(page).fill(subject)
+    await button(page, 'Private session').click()
+    await expect(button(page, 'Sign in with email')).toHaveCount(0)
+    await expect(button(page, google)).toHaveCount(0)
+    await button(page, 'Save workspace').click()
+    const key = await page.getByLabel('Recovery key', { exact: true }).inputValue()
+    await button(page, 'I saved my key').click()
+    await expect(notes(page)).toHaveValue(subject)
+    await button(page, 'My workspace').click()
+    await expect(button(page, 'Replace recovery key')).toBeVisible()
+    await button(page, 'Sign out').click()
+    await expect(notes(page)).toHaveValue('')
+    await button(page, 'Private session').click()
+    await button(page, 'Use a recovery key').click()
+    await page.getByLabel('Recovery key', { exact: true }).fill(key)
+    await button(page, 'Open workspace').click()
+    await expect(button(page, 'My workspace')).toBeVisible()
+    await navigate(page, 'New review')
+    await expect(notes(page)).toHaveValue(subject)
+    app.config.access = { required: true, emails: new Set([email]) }
+    await page.reload()
+    await gated(page)
+    await expect(button(page.getByRole('main'), google)).toBeDisabled()
+  })
 })

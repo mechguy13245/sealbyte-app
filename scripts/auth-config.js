@@ -5,58 +5,28 @@ import { join } from 'node:path'
 import { homedir } from 'node:os'
 
 const origin = 'https://sealbyte-app.vercel.app'
-const confirm = origin + '/auth/confirm'
-const callbacks = [origin + '/auth/callback', confirm]
-const templates = ['mailer_templates_confirmation_content', 'mailer_templates_magic_link_content']
-const branch = '{{ if eq .RedirectTo "' + confirm + '" }}'
-const fields = ['uri_allow_list', ...templates]
+const fields = ['uri_allow_list']
 const redirects = (value) =>
   value
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
 
-// Leave existing provider choices, unrelated redirects, signup behavior, subjects
-// and all other templates alone. Blank templates use Supabase's built-in links.
-export function authChanges(current) {
-  if (
-    !current.site_url ||
-    typeof current.uri_allow_list !== 'string' ||
-    templates.some((key) => !(key in current))
-  )
+// This helper only adds SealByte's Google callback. Email settings belong to
+// the other applications sharing the provider and are never modified here.
+export function authChanges(current, appOrigin = origin) {
+  const target = new URL(appOrigin)
+  if (target.protocol !== 'https:' || target.origin !== appOrigin)
+    throw Error('APP_ORIGIN must be an exact HTTPS origin.')
+  if (!current.site_url || typeof current.uri_allow_list !== 'string')
     throw Error('Incomplete project Auth configuration.')
-  if (
-    !current.external_google_enabled ||
-    !current.external_email_enabled ||
-    current.disable_signup ||
-    current.mailer_autoconfirm
-  )
+  if (!current.external_google_enabled || current.disable_signup)
     throw Error('Unexpected provider or registration settings. No automatic changes.')
   const patch = {}
   const entries = redirects(current.uri_allow_list)
-  const missing = callbacks.filter((url) => !entries.includes(url))
-  if (missing.length)
-    patch.uri_allow_list = [current.uri_allow_list, ...missing].filter(Boolean).join(',')
-  for (const key of templates) {
-    const html = current[key]
-    if (html === null || html === '') continue
-    if (typeof html !== 'string') throw Error('Invalid email template.')
-    if (html.startsWith(branch) && html.includes('{{ .ConfirmationURL }}')) continue
-    if (/\{\{\s*\.ConfirmationURL\s*\}\}/.test(html) && !html.includes('.SiteURL')) continue
-    if (
-      !html.includes('.SiteURL') ||
-      !html.includes('.TokenHash') ||
-      /\{\{[-\s]*(define|block|template)\b/.test(html)
-    )
-      throw Error('Review custom email routing before changing it.')
-    patch[key] =
-      branch +
-      '<p><a href="{{ .ConfirmationURL }}">Sign in to SealByte</a></p>' +
-      '<p>Open this link in the browser where you requested it within 15 minutes.</p>' +
-      '{{ else }}' +
-      html +
-      '{{ end }}'
-  }
+  const callback = appOrigin + '/auth/callback'
+  if (!entries.includes(callback))
+    patch.uri_allow_list = [current.uri_allow_list, callback].filter(Boolean).join(',')
   return patch
 }
 
@@ -88,13 +58,10 @@ async function configure() {
     before.site_url?.replace(/\/$/, '') !== process.env.SHARED_AUTH_SITE_URL.replace(/\/$/, '')
   )
     throw Error('Site URL differs from the expected shared host.')
-  const patch = authChanges(before)
+  const appOrigin = process.env.APP_ORIGIN || origin
+  const patch = authChanges(before, appOrigin)
   const changed = Object.keys(patch)
   console.log('Pending Auth fields', changed)
-  console.log(
-    'Custom email delivery configured',
-    Boolean(before.smtp_host || before.hook_send_email_enabled),
-  )
   if (!changed.length || !args.length) return
   const backup = await mkdtemp(join(homedir(), '.sealbyte-auth-'))
   await writeFile(
@@ -118,12 +85,12 @@ async function configure() {
   const after = await request()
   if (
     same.some((k) => after[k] !== { ...before, ...patch }[k]) ||
-    Object.keys(authChanges(after)).length
+    Object.keys(authChanges(after, appOrigin)).length
   )
     throw Error(
       'Read-back differs from the expected update. Verify project settings before enabling sign-in.',
     )
-  console.log('Verified both redirects, email routes, providers and original site URL.')
+  console.log('Verified the Google callback and preserved shared provider settings.')
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url))

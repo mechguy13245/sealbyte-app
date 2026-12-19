@@ -8,6 +8,8 @@ import { join } from 'node:path'
 import { createHandler } from '../api/work.js'
 import { settings } from '../lib/config.js'
 import { store } from '../lib/storage.js'
+import { providerSettings } from '../lib/accounts.js'
+import { accessSettings } from '../lib/access.js'
 
 // Verbatim Apache Arrow release vote from public-records.test.js.
 const release = {
@@ -22,11 +24,11 @@ const vote = {
 const draft = { ...release, docs: [vote], name: '', text: '', type: '' }
 const empty = { draft: null, version: null }
 
-async function setup(t, providerFactory) {
+async function setup(t, providerFactory, env = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'sb-accounts-'))
   t.after(() => rm(dir, { recursive: true, force: true }))
-  const config = settings({ SEALBYTE_DIR: dir })
-  if (providerFactory) config.auth = { url: 'https://provider.invalid', enabled: ['google', 'email'] }
+  const config = settings({ ...env, SEALBYTE_DIR: dir })
+  if (providerFactory) config.auth = { url: 'https://provider.invalid', enabled: ['google'] }
   const database = store(config)
   const server = createServer(createHandler(config, { database, providerFactory }))
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve))
@@ -72,7 +74,7 @@ async function setup(t, providerFactory) {
     const row = await database.read(path)
     await database.write(path, { ...row.value, expiresAt: new Date(0).toISOString() }, row.etag)
   }
-  return { browser, origin, database, folder, record, expire }
+  return { browser, origin, database, folder, record, expire, config }
 }
 
 async function keySession(browser, key) {
@@ -229,6 +231,8 @@ test('expired drafts, logins and recovery keys are rejected before disk cleanup'
 function fakeProvider() {
   const email = 'member@example.invalid'
   const user = { id: randomUUID(), email, email_confirmed_at: new Date().toISOString() }
+  user.identities = [{ provider: 'google', identity_data: { email, email_verified: true } }]
+  const session = { provider_token: 'offline-google-token' }
   const url = 'https://provider.invalid/auth/v1/authorize?provider=google'
   const verifier = randomUUID() + randomUUID()
   const starts = []
@@ -238,17 +242,13 @@ function fakeProvider() {
     return {
       getVerifier: () => verifier,
       client: {
-        signInWithOtp(input) {
-          starts.push(input)
-          return {}
-        },
         signInWithOAuth(input) {
           starts.push(input)
           return { data: { url } }
         },
         exchangeCodeForSession(code) {
           exchanges.push({ code, verifier: savedVerifier })
-          return { data: { user } }
+          return { data: { user, session } }
         },
         signOut(options) {
           signOuts.push(options)
@@ -256,25 +256,224 @@ function fakeProvider() {
       },
     }
   }
-  return { providerFactory, user, url, verifier, starts, exchanges, signOuts }
+  return { providerFactory, user, session, url, verifier, starts, exchanges, signOuts }
 }
 
-for (const method of ['email', 'google']) {
+test('email-only and unverified identities cannot be relabelled as Google', async (t) => {
+  for (const mode of ['email-only', 'linked-email-login', 'unverified-google', 'different-email']) {
+    await t.test(mode, async (t) => {
+      const provider = fakeProvider()
+      provider.user.app_metadata = { provider: 'email', providers: ['email'] }
+      if (mode === 'email-only') provider.user.identities = [{ provider: 'email' }]
+      if (mode === 'linked-email-login') delete provider.session.provider_token
+      if (mode === 'unverified-google') provider.user.identities[0].identity_data.email_verified = false
+      if (mode === 'different-email')
+        provider.user.identities[0].identity_data.email = 'other@example.invalid'
+      const { browser } = await setup(t, provider.providerFactory, {
+        SEALBYTE_ALLOWED_EMAILS: provider.user.email,
+      })
+      const member = browser()
+      await member.post('list')
+      await member.post('authStart', { method: 'google' })
+      await member.post('authFinish', { method: 'google', code: randomUUID() }, 403)
+      assert.equal(member.cookies.sealbyte_account, undefined)
+      assert.equal((await member.post('list')).access.allowed, false)
+      assert.deepEqual(provider.signOuts, [{ scope: 'local' }])
+    })
+  }
+})
+
+test('an email-origin identity can use its linked verified Google account', async (t) => {
+  const provider = fakeProvider()
+  provider.user.app_metadata = { provider: 'email', providers: ['email', 'google'] }
+  provider.user.identities.push({ provider: 'email' })
+  const { browser } = await setup(t, provider.providerFactory, {
+    SEALBYTE_ALLOWED_EMAILS: provider.user.email,
+  })
+  const member = await googleSession(browser)
+  assert.equal((await member.post('list')).access.allowed, true)
+})
+
+test('legacy Google labels require fresh verified Google authentication', async (t) => {
+  const provider = fakeProvider()
+  const { browser, database, record } = await setup(t, provider.providerFactory, {
+    SEALBYTE_ALLOWED_EMAILS: provider.user.email,
+  })
+  const member = await googleSession(browser)
+  const path = await record('login')
+  const row = await database.read(path)
+  delete row.value.googleOAuth
+  await database.write(path, row.value, row.etag)
+  const state = await member.post('list')
+  assert.equal(state.access.allowed, false)
+  assert.equal(state.profile, null)
+  assert.equal(await database.read(path), null)
+  assert.equal(member.cookies.sealbyte_account, undefined)
+})
+
+test('Google is the only configurable provider and production access fails closed', () => {
+  const env = {
+    SEALBYTE_AUTH_URL: 'https://abcdefghijklmnopqrst.supabase.co',
+    SEALBYTE_AUTH_PUBLISHABLE_KEY: 'sb_publishable_test',
+    SEALBYTE_AUTH_METHODS: 'google,email',
+  }
+  assert.deepEqual(providerSettings(env).enabled, ['google'])
+  assert.equal(providerSettings({ ...env, SEALBYTE_AUTH_METHODS: 'email' }), undefined)
+  assert.equal(providerSettings({ ...env, SEALBYTE_AUTH_METHODS: '' }), undefined)
+  assert.equal(accessSettings({}, true).required, true)
+  assert.equal(accessSettings({}, true).emails.size, 0)
+  assert.equal(accessSettings({}, false).required, false)
+  assert.equal(accessSettings({ SEALBYTE_ALLOWED_EMAILS: '' }, false).required, true)
+  assert.deepEqual(
+    [
+      ...accessSettings(
+        {
+          SEALBYTE_ALLOWED_EMAILS:
+            ' Member@Example.invalid,member@example.invalid\nowner@example.invalid ',
+        },
+        false,
+      ).emails,
+    ],
+    ['member@example.invalid', 'owner@example.invalid'],
+  )
+  for (const value of ['*', '*@example.com', '@example.com', 'one@example.com;two@example.com'])
+    assert.throws(() => accessSettings({ SEALBYTE_ALLOWED_EMAILS: value }, true))
+})
+
+async function googleSession(browser) {
+  const client = browser()
+  await client.post('list')
+  await client.post('authStart', { method: 'google' })
+  await client.post('authFinish', { method: 'google', code: randomUUID() })
+  await client.post('list')
+  return client
+}
+
+test('restricted guests cannot access review data, key actions or email sign-in', async (t) => {
+  const provider = fakeProvider()
+  const { browser } = await setup(t, provider.providerFactory, { SEALBYTE_ALLOWED_EMAILS: '' })
+  const guest = browser()
+  const state = await guest.post('list')
+  assert.deepEqual(state.access, { required: true, allowed: false })
+  assert.deepEqual(state.records, [])
+  assert.deepEqual(state.methods, ['google'])
+  for (const action of [
+    'create',
+    'get',
+    'run',
+    'remove',
+    'join',
+    'shared',
+    'recheck',
+    'makeKey',
+    'restoreKey',
+    'getDraft',
+    'saveDraft',
+  ])
+    await guest.post(action, { ...release, documents: [vote], id: randomUUID(), key: 'unused' }, 403)
+  await guest.post('authStart', { method: 'email', email: provider.user.email }, 403)
+  await guest.post('authFinish', { method: 'email', code: randomUUID() }, 403)
+  assert.deepEqual(provider.starts, [])
+  assert.deepEqual(provider.exchanges, [])
+  assert.deepEqual(await guest.post('verify', { report: {}, signed: {} }), { valid: false })
+})
+
+test('only the confirmed approved Google email grants access and denial closes provider sessions', async (t) => {
+  const provider = fakeProvider()
+  const { browser, config } = await setup(t, provider.providerFactory, {
+    SEALBYTE_ALLOWED_EMAILS: 'different@example.invalid',
+  })
+  const client = browser()
+  await client.post('list')
+  await client.post('authStart', { method: 'google' })
+  const denied = await client.post(
+    'authFinish',
+    { method: 'google', code: randomUUID(), email: 'different@example.invalid' },
+    403,
+  )
+  assert.match(denied.error, /not approved/)
+  assert.equal(client.cookies.sealbyte_account, undefined)
+  assert.deepEqual(provider.signOuts, [{ scope: 'local' }])
+  assert.equal((await client.post('list')).access.allowed, false)
+  config.access = accessSettings({ SEALBYTE_ALLOWED_EMAILS: ' MEMBER@EXAMPLE.INVALID ' }, false)
+  const member = await googleSession(browser)
+  const state = await member.post('list')
+  assert.deepEqual(state.access, { required: true, allowed: true })
+  assert.equal(state.profile.method, 'google')
+  await member.post('saveDraft', { draft, version: null })
+  assert.deepEqual((await member.post('getDraft')).draft, draft)
+})
+
+test('removing an approved email revokes old sessions before any private read or write', async (t) => {
+  const provider = fakeProvider()
+  const { browser, config, database } = await setup(t, provider.providerFactory, {
+    SEALBYTE_ALLOWED_EMAILS: provider.user.email,
+  })
+  const member = await googleSession(browser)
+  await member.post('saveDraft', { draft, version: null })
+  const { record } = await member.post('create', { ...release, documents: [vote] })
+  const before = await database.read('review-' + record.id)
+  const copied = browser({ ...member.cookies })
+  config.access.emails.clear()
+  await member.post('remove', { id: record.id, version: record.version }, 409)
+  const denied = await member.post('list')
+  assert.equal(denied.profile, null)
+  assert.equal(denied.access.allowed, false)
+  assert.deepEqual(denied.records, [])
+  await member.post('getDraft', {}, 403)
+  await member.post('get', { id: record.id }, 403)
+  assert.deepEqual(await database.read('review-' + record.id), before)
+  config.access.emails.add(provider.user.email)
+  assert.equal((await copied.post('list')).profile, null)
+})
+
+test('legacy email logins are invalidated even when their email is approved', async (t) => {
+  const provider = fakeProvider()
+  const { browser, database, record } = await setup(t, provider.providerFactory, {
+    SEALBYTE_ALLOWED_EMAILS: provider.user.email,
+  })
+  const member = await googleSession(browser)
+  const path = await record('login')
+  const row = await database.read(path)
+  await database.write(path, { ...row.value, method: 'email' }, row.etag)
+  const state = await member.post('list')
+  assert.equal(state.profile, null)
+  assert.equal(state.access.allowed, false)
+  assert.equal(member.cookies.sealbyte_account, undefined)
+  assert.equal(await database.read(path), null)
+  await member.post('getDraft', {}, 403)
+})
+
+test('turning on restricted access closes guest and recovery-key access without deleting evidence', async (t) => {
+  const provider = fakeProvider()
+  const { browser, config, database } = await setup(t, provider.providerFactory)
+  const guest = browser()
+  await guest.post('list')
+  const { record } = await guest.post('create', { ...release, documents: [vote] })
+  const before = await database.read('review-' + record.id)
+  const { key } = await guest.post('makeKey')
+  await guest.post('list')
+  config.access = accessSettings({ SEALBYTE_ALLOWED_EMAILS: provider.user.email }, false)
+  const state = await guest.post('list')
+  assert.deepEqual(state.access, { required: true, allowed: false })
+  assert.equal(state.profile, null)
+  assert.deepEqual(state.records, [])
+  await guest.post('restoreKey', { key }, 403)
+  await guest.post('get', { id: record.id }, 403)
+  assert.deepEqual(await database.read('review-' + record.id), before)
+})
+
+for (const method of ['google']) {
   test(method + ' PKCE binds the verifier to one browser and consumes it once', async (t) => {
     const provider = fakeProvider()
     const { browser, origin, record, database } = await setup(t, provider.providerFactory)
     const { post, cookies } = browser()
     const guest = await post('list')
-    assert.deepEqual(guest.methods, ['google', 'email'])
+    assert.deepEqual(guest.methods, ['google'])
     const { email } = provider.user
     const start = await post('authStart', { method, email })
-    if (method === 'email') {
-      assert.deepEqual(start, { sent: true })
-      assert.deepEqual(provider.starts, [
-        { email, options: { emailRedirectTo: origin + '/auth/confirm' } },
-      ])
-    } else {
-      assert.deepEqual(start, { sent: false, url: provider.url })
+    {
+      assert.deepEqual(start, { url: provider.url })
       assert.deepEqual(provider.starts, [
         {
           provider: 'google',
@@ -312,8 +511,8 @@ test('expired PKCE challenges and unconfirmed identities never grant a session',
   const provider = fakeProvider()
   const { browser, expire } = await setup(t, provider.providerFactory)
   const { post, cookies } = browser()
-  const start = { method: 'email', email: provider.user.email }
-  const finish = { method: 'email', code: randomUUID() }
+  const start = { method: 'google' }
+  const finish = { method: 'google', code: randomUUID() }
   await post('list')
   await post('authStart', start)
   await expire('challenge')

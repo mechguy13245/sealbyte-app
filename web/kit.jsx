@@ -172,8 +172,9 @@ export function PrivateLink({ token, id, type, expiresAt }) {
       </Button>
       <p role="status" className="fine">
         {invite
-          ? 'Share privately with one reviewer in a separate browser profile. They will see the full evidence. '
-          : 'Anyone with this link can view the signed report and its cited excerpts. '}
+          ? 'Share privately with one independent reviewer. They will see the full evidence. '
+          : 'Recipients can view the signed report and its cited excerpts. '}
+        Workspace sign-in requirements also apply.{' '}
         {expiresAt ? 'Expires ' + localDate(expiresAt) + '. ' : ''}
         Copy before leaving this page.
       </p>
@@ -181,20 +182,25 @@ export function PrivateLink({ token, id, type, expiresAt }) {
   )
 }
 
-export function SessionInfo({ close, children, saved }) {
+export function SessionInfo({ close, children, saved, restricted = false }) {
   return (
-    <Modal title="Your private workspace" close={close}>
+    <Modal
+      title={restricted ? (saved ? 'Your workspace' : 'Workspace sign-in') : 'Your private workspace'}
+      close={close}
+    >
       <div className="stack copy">
         {children}
-        {!saved && (
+        {!saved && !restricted && (
           <p>
             This browser profile holds your access key in a private cookie. Switching profiles, clearing
             cookies or ending a private session can cut off access.
           </p>
         )}
         <p>
-          Use a separate profile for the independent reviewer. Confirm their identity before sharing a
-          one-use invitation. A report link exposes only the signed edition and the excerpts you approve.
+          {restricted
+            ? 'Only approved Google accounts can use peer invitations and shared report links. The independent reviewer must use a different Google account. Confirm their identity before sharing an invitation.'
+            : 'Use a separate profile for the independent reviewer. Confirm their identity before sharing a one-use invitation.'}{' '}
+          A report link exposes only the signed edition and the excerpts you approve.
         </p>
         <p>
           Review records are retained for 30 days. Download signed reports you need to keep. Deleting a

@@ -3,6 +3,7 @@ import { workspace } from '../lib/service.js'
 import { accounts, providerSettings } from '../lib/accounts.js'
 import { fail, store } from '../lib/storage.js'
 import { MODEL } from '../lib/model.js'
+import { workspaceAccess } from '../lib/access.js'
 
 function reply(res, status, data) {
   res.writeHead(status, {
@@ -68,7 +69,13 @@ export function createHandler(config, options) {
       const payload = await body(req)
       const ctx = await identity.identify(req, res, payload)
       const { actor, scope, profile } = ctx
+      const access = workspaceAccess(config, profile)
       if (!actor && payload.action !== 'verify') fail(403, 'Session ended. Reload to open a workspace.')
+      if (
+        !access.allowed &&
+        !['list', 'authStart', 'authFinish', 'signOut', 'verify'].includes(payload.action)
+      )
+        fail(403, 'Sign in with an approved Google account to use SealByte.')
       if (payload.action !== 'list' && (profile || payload.workspace) && payload.workspace !== scope)
         fail(409, 'The active workspace changed. Reload before continuing.')
       const ip = config.hosted
@@ -81,9 +88,16 @@ export function createHandler(config, options) {
           200,
           await identity.action(ctx, payload, res, () => jobs.rate(network, 'account')),
         )
-      const result = await jobs.request(payload.action, payload, actor, network)
+      const input =
+        payload.action === 'list' && !access.allowed ? { ...payload, history: false } : payload
+      const result = await jobs.request(payload.action, input, actor, network)
       if (payload.action === 'list')
-        Object.assign(result, { profile, workspace: scope, methods: config.auth?.enabled ?? [] })
+        Object.assign(result, {
+          profile,
+          workspace: scope,
+          methods: config.auth?.enabled.filter((method) => method === 'google') ?? [],
+          access,
+        })
       reply(res, 200, result)
     } catch (error) {
       if ([400, 403, 404, 409, 413, 415, 429, 503].includes(error.status))
