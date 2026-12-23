@@ -175,6 +175,15 @@ test.describe('controlled local Google provider', () => {
     await signIn(page, app)
     await expect(page.getByText('No reviews in this session')).toBeVisible()
     await queueReview(page, app.origin, 'Arrow account review')
+    const landing = 'https://website.example.invalid/'
+    await page.route(landing, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<a href="' + app.origin + '/#history">Open workspace</a>' }),
+    )
+    await page.goto(landing)
+    await page.getByRole('link', { name: 'Open workspace' }).click()
+    await expect(page.getByRole('heading', { name: 'Review history' })).toBeVisible()
+    await expect(page.locator('.archive-row')).toHaveText([/Arrow account review/])
+    expect(app.provider.exchanges).toBe(1)
     await navigate(page, 'New review')
     await notes(page).fill(subject)
     await expect(page.getByText('Draft saved', { exact: true })).toBeVisible()
