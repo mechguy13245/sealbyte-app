@@ -706,6 +706,7 @@ export default function Intake({ session, previous, onCreated, draftRef, onDraft
             <div className="submit-strip">
               <Button
                 className="wide launch"
+                data-analytics-event="review run clicked"
                 type="submit"
                 disabled={!!busy}
                 loading={busy === 'create'}

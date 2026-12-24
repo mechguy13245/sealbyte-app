@@ -37,6 +37,7 @@ export default function RequestAccess() {
         const data = Object.fromEntries(new FormData(e.currentTarget))
         task('request', async () => {
           await call('requestAccess', data)
+          window.dispatchEvent(new CustomEvent('helion:analytics', { detail: { event: 'workspace access requested' } }))
           setSent(data.email.trim())
           setTimeout(() => done.current?.focus(), 0)
         })
