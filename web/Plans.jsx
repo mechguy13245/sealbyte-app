@@ -1,3 +1,6 @@
+import { PricingCard } from "./components/ui/pricing-card"
+import { PricingSection } from "./components/ui/pricing-section"
+
 const plans = [
   { name: 'Starter', price: 99, audience: 'For your first release review workflows.' },
   { name: 'Business', price: 499, audience: 'For teams reviewing releases regularly.' },
@@ -19,9 +22,6 @@ export default function Plans() {
           <h1>Plans & pricing</h1>
           <p>Planned monthly subscriptions for the SealByte review workspace.</p>
         </div>
-        <a className="btn secondary" href="#new">
-          Open review workspace
-        </a>
       </div>
 
       <div className="plans-availability panel pane stack">
@@ -32,17 +32,25 @@ export default function Plans() {
         </p>
       </div>
 
-      <section className="plans-grid" aria-label="Planned monthly subscriptions">
-        {plans.map((plan) => (
-          <article className="plan-card panel pane stack" key={plan.name}>
-            <p className="fine">Planned subscription</p>
-            <h2>{plan.name}</h2>
-            <p>{plan.audience}</p>
-            <p className="plan-price">
-              <strong>${plan.price}</strong> <span>USD / month</span>
-            </p>
-          </article>
-        ))}
+      <section aria-label="Planned monthly subscriptions">
+        <PricingSection>
+          {plans.map((plan) => (
+            <PricingCard
+              key={plan.name}
+              name={plan.name}
+              heading="h2"
+              price={`$${plan.price}`}
+              period="USD / month"
+              description={plan.audience}
+              badge={plan.name === "Business" ? "Recommended" : undefined}
+              action={
+                <a className={`btn ${plan.name === "Business" ? "primary" : "secondary"}`} href="#new">
+                  Open review workspace <span aria-hidden="true">→</span>
+                </a>
+              }
+            />
+          ))}
+        </PricingSection>
       </section>
 
       <section className="panel pane stack" aria-labelledby="workspace-features">

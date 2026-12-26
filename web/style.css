@@ -289,31 +289,6 @@ nav a[aria-current]:after {
 .plans-availability {
   background: var(--mist);
 }
-.plans-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-.plan-card {
-  gap: 12px;
-}
-.plan-card h2 {
-  font-size: 23px;
-}
-.plan-price {
-  margin-top: auto;
-  padding-top: 20px;
-}
-.plan-price strong {
-  display: block;
-  font-size: 42px;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.plan-price span {
-  font-size: 13px;
-}
 .plan-features {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1209,7 +1184,6 @@ dt {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .plans-grid,
   .plan-features {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1598,4 +1572,13 @@ dt {
   .sync-status {
     display: none;
   }
+}
+
+:root {
+  --pricing-ink: var(--ink);
+  --pricing-muted: var(--body);
+  --pricing-line: var(--line);
+  --pricing-accent: var(--accent);
+  --pricing-wash: var(--mist);
+  --pricing-surface: #fff;
 }
