@@ -14,6 +14,7 @@ export default [
   },
   js.configs.recommended,
   { files: ['**/*.{js,jsx}'], languageOptions: { globals: globals.node } },
+  { files: ['public/**/*.js'], languageOptions: { globals: globals.browser } },
   {
     files: ['web/**/*.{js,jsx}'],
     languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true } } },

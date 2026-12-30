@@ -1,6 +1,6 @@
 # SealByte access
 
-Production SealByte is restricted to approved Google accounts. Choose **Continue with Google** and use an address on the app’s allowlist. A successful Google login alone does not grant access. Email links, anonymous workspaces and recovery keys cannot open production review content.
+Private production workspaces require an approved Google account. Choose **Continue with Google** and use an address on the app’s allowlist. A successful Google login alone does not grant access. Email links, anonymous workspaces and recovery keys cannot open production review content.
 
 ## Owner setup and approving accounts
 
@@ -22,9 +22,15 @@ Admission links use `#welcome/TOKEN`. Opening one clears its token from the visi
 
 Invitations default to **Getting started**, which explains submission, citation decisions, independent peer approval and report downloads. Progress comes from actual retained reviews; downloads are not tracked. The owner can instead select review history, a new review, or a specific existing review/peer/report link. The intended route is bound on the server before OAuth and restored after sign-in. External destinations are rejected. Cancellation or a wrong-account callback can be retried directly: the server retains a browser-bound continuation for 15 minutes, creates a fresh OAuth challenge, and rechecks the invitation. The raw admission token is not stored in browser storage. Expired continuations require reopening the original private link. Directory and invitation preview responses disclose destination categories only, never peer/report tokens.
 
-Peer invitation and signed-report links remain record-specific: a recipient must sign in with an approved Google account. A peer link grants one independent reviewer access to a review; it does not approve a new app account. The owner may attach the peer link to a separate admission invitation. A normal Google login also preserves valid private review, peer and report destinations.
+### Peer invitations
 
-Public **Verify report** and **Plans** remain accessible. Verification checks a supplied report and its signature without exposing private records. Private review reads, writes, drafts, peer joins and report retrieval require an approved account at the API.
+A lead can name a peer’s Google email when submitting a review. The recipient signs in with that address to join the review. This invitation can admit a new reviewer without separate owner approval. Reviewer access lets the peer review assigned releases but does not let them create reviews. An unnamed peer link requires an already approved account. Private records, drafts and decisions always require workspace access.
+
+### Shared reports
+
+Anyone with a valid report link can read the signed edition and its cited excerpts without signing in. Treat the link as confidential. The lead can share for 3, 7 or 14 days, up to the review’s own expiry. Replacing or revoking a link stops future access through that link. Copies already downloaded remain with their recipients. The link does not grant access to the private workspace or full source documents.
+
+**Verify report** and **Plans** are public. Verification checks a supplied report and its signature without opening any private records.
 
 ## Pilot measurements
 
