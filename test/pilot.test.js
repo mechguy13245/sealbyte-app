@@ -376,7 +376,7 @@ test('participant and index-row bounds apply even to stale or duplicate entries'
   const participants = Array.from({ length: 61 }, (_, index) => participant('actor-' + index))
   db.index(
     'actor-0',
-    Array(30)
+    Array(90)
       .fill({ id: id(1), expiresAt: iso(NOW) })
       .concat([2]),
   )

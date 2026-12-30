@@ -6,7 +6,7 @@ Implemented application contract. All endpoints use the existing `/api/work` JSO
 
 `SEALBYTE_OWNER_EMAILS` contains bootstrap owners; `SEALBYTE_ALLOWED_EMAILS` retains initial approved members. The app stores subsequent approvals, revocations, invitations and audit entries in its encrypted private storage. Explicit revocation overrides initial member approval. Bootstrap owners cannot be revoked through the app. All identities still require verified Google authentication. A membership generation prevents a revoked session becoming valid again after reapproval.
 
-`list` keeps its existing fields and adds `access.role: 'owner' | 'member' | null` and `access.owner: boolean`. It never includes the member directory for ordinary users.
+`list` keeps its existing fields and adds `access.role: 'owner' | 'member' | 'reviewer' | null` and `access.owner: boolean`. It never includes the member directory for ordinary users.
 
 Owner-only actions:
 
