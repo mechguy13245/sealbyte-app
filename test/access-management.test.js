@@ -1379,3 +1379,25 @@ test('a signed report opens from its link without an approved account, until rev
   await lead.post('unshare', { id: record.id, version: shared.record.version })
   await stranger.post('shared', { id: record.id, token: shared.token }, 404)
 })
+
+test('access requests preserve contextual joiners and reject hidden controls', async (t) => {
+  const h = await setup(t)
+  const guest = h.browser()
+  await guest.post('list')
+  const ask = {
+    email: 'lead@protocol.example',
+    name: 'علی\u200Cرضا',
+    organization: 'क्\u200Dष',
+    note: 'Review 👩🏽\u200D💻',
+  }
+  for (const field of ['name', 'organization', 'note']) {
+    for (const bad of ['a\u202Eb', 'a\u200Bb', '\u200C']) {
+      const response = await guest.post('requestAccess', { ...ask, [field]: bad }, 400)
+      assert.match(response.error, /hidden control characters/)
+    }
+  }
+  await guest.post('requestAccess', ask)
+  const owner = await h.signIn()
+  const { requests } = await owner.post('accessList')
+  for (const field of Object.keys(ask)) assert.equal(requests[0][field], ask[field])
+})

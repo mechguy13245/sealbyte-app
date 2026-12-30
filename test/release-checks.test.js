@@ -63,6 +63,7 @@ const ready = {
     ['Base: not run', 'Base fork at block 23,990,100: success'],
   ]),
   'safe-signer-approvals.csv': replace([
+    ['signer,role', 'Release: v2.4.0\nsigner,role'],
     [
       'External signer,Safe,requested changes,2026-12-19,Asked for the Base simulation and M-02 status before signing',
       'External signer,Safe,confirmed,2026-12-20,',
@@ -239,4 +240,76 @@ test('notes without structured release evidence keep their retrieval findings', 
     documents: [{ name: 'notes', text: notes }],
   })
   assert.equal(metrics.structured, 0)
+})
+
+test('only distinct signers for the selected revision establish approval', async () => {
+  const approval = async (second, revision = 'v3.1.0') => {
+    const { byId } = await review({
+      title: 'Release review',
+      revision: 'v3.1.0',
+      mode: 'light',
+      documents: [
+        { name: 'release.txt', text: 'Release: v3.1.0' },
+        {
+          name: 'votes.md',
+          text: [
+            revision && 'Safe owners for release ' + revision + '.',
+            'Threshold: 2 of 3',
+            '| Signer | Status |',
+            '|---|---|',
+            '| Ana | Signed |',
+            second,
+            '| Cho | Pending |',
+          ].join('\n'),
+        },
+      ],
+    })
+    return byId.approval
+  }
+  for (const row of ['| Ana | Signed |', '| ANA | Signed |', '| Ana | Pending |', '|  | Signed |'])
+    assert.notEqual((await approval(row)).kind, 'supported')
+  for (const revision of ['v3.0.0', 'v3.1.0-rc1', ''])
+    assert.notEqual((await approval('| Ben | Signed |', revision)).kind, 'supported')
+  const result = await approval('| Ben | Signed |')
+  assert.equal(result.kind, 'supported')
+  assert.deepEqual(
+    result.citations.map((c) => c.quote),
+    ['Safe owners for release v3.1.0.', 'Threshold: 2 of 3', '| Ana | Signed |', '| Ben | Signed |'],
+  )
+})
+
+test('CSV signer addresses survive display-name changes and old thresholds cannot authorize a release', () => {
+  const check = (text) =>
+    releaseChecks(
+      [
+        { name: 'votes.csv', text: 'Release: v3.1.0\n' + text },
+        { name: 'old.txt', text: 'Release: v3.0.0\nThreshold: 1 of 3' },
+      ],
+      'v3.1.0',
+    ).approval
+  const rows = 'signer,address,status\nAna,0xaabbccdd,signed\nAnn,0xAABBCCDD,signed'
+  assert.equal(check(rows + '\nthreshold,2 of 3,').kind, 'gap')
+  assert.equal(check(rows).kind, 'gap')
+})
+
+test('a current heading cannot override an older revision in a signer row', () => {
+  const result = (revision) =>
+    releaseChecks(
+      [
+        {
+          name: 'decisions.csv',
+          text: [
+            'Release: v3.1.0',
+            'Threshold: 2 of 3',
+            'signer,revision,status',
+            'Ana,3.1.0,signed',
+            'Ben,' + revision + ',signed',
+          ].join('\n'),
+        },
+      ],
+      'v3.1.0',
+    ).approval
+  assert.equal(result('3.0.0').kind, 'gap')
+  assert.equal(result('').kind, 'gap')
+  assert.equal(result('3.1.0').kind, 'supported')
 })

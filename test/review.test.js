@@ -464,3 +464,40 @@ test('verification fails closed for malformed signatures, unexpected key materia
   assert.equal(verify(deep, signed), false)
   assert.equal(verify({ ...report, title: '\ud800' }, signed), false)
 })
+
+test('reviewers retain contextual joiners but cannot use them to distinguish names', () => {
+  const r = prepare()
+  const title = 'क्\u200Dष 👩🏽\u200D💻'
+  const edit = { observationId: 'validation', verdict: 'edit', text: 'Check again.', title }
+  for (const bad of ['\u200D', 'A\u200CB', 'می\u200C\u200Cنا', 'a\u202Eb', 'a\u0000b', 'a\u200Bb']) {
+    denied(r, 400, 'decide', { ...edit, title: bad })
+    denied(r, 400, 'submit', { name: bad })
+  }
+  act(r, 'decide', edit)
+  const leadName = 'علی\u200Cرضا'
+  const peerName = 'क्\u200Dषितिज 👨\u200D👩\u200D👧'
+  const token = act(r, 'submit', { name: leadName })
+  act(r, 'join', token, peer)
+  denied(r, 400, 'sign', { name: 'علیرضا' }, peer)
+  act(r, 'sign', { name: peerName }, peer)
+  assert.equal(r.report.leadName, leadName)
+  assert.equal(r.report.peerName, peerName)
+  assert.equal(r.report.items.find((item) => item.id === 'validation').title, title)
+})
+
+test('signed approvals preserve the threshold and every counted signer', () => {
+  const r = draft()
+  const quotes = ['Release: v2.0', 'Threshold: 2 of 3', 'Ana,confirmed', 'Ben,confirmed']
+  r.documents[0].text = quotes.join('\n')
+  const approval = r.analysis.observations.find((o) => o.id === 'approval')
+  approval.citations = quotes.map((quote) => ({ source: 0, quote }))
+  r.analysis.observations = [approval]
+  act(r, 'decide', { observationId: 'approval', verdict: 'accept' })
+  const token = act(r, 'submit', { name })
+  act(r, 'join', token, peer)
+  act(r, 'sign', { name: returnArgs.name }, peer)
+  assert.deepEqual(
+    r.report.items[0].citations.map((c) => c.quote),
+    quotes,
+  )
+})
